@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Koopverbod · Editie 5</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<!-- Bodoni Moda is enkel een reserve voor toestellen zonder Bodoni 72 (Windows/Android) -->
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400;1,6..96,400&display=swap" rel="stylesheet">
+<!-- De vorige versie (verticale dag zonder stories) staat in index-oud.html -->
+<style>
+  :root{
+    /* enkel deze vier kleuren */
+    --groen:#c6ddc6; --grijs:#e2e2e2; --zwart:#000000; --roze:#d37868;
+    --bg:var(--grijs); --ink:var(--zwart); --accent:var(--roze); --leeg:var(--groen);
+    --serif:"Bodoni 72","Bodoni 72 Book","Bodoni Moda","Didot",serif;
+    --sans:"Helvetica Neue",Helvetica,Arial,sans-serif;
+
+    /* maten: een story is 9:16, een uur is anderhalve story breed */
+    --kaart-h:calc(100svh - var(--kop-h,110px));
+    --kaart-w:min(calc(var(--kaart-h) * .5625), 100vw);
+    --uur-w:calc(var(--kaart-w) * 1.5);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{background:var(--zwart);overflow-y:hidden;overscroll-behavior-x:none}
+  body{background:var(--zwart);color:var(--ink);font-family:var(--serif);-webkit-font-smoothing:antialiased}
+
+  /* ---------- VASTE KOP ---------- */
+  .kop{position:fixed;left:0;right:0;top:0;z-index:20;padding-top:14px !important;padding-bottom:12px !important;
+       display:flex;align-items:center;justify-content:space-between;gap:4vw;
+       padding:0 calc(max(27px,env(safe-area-inset-right)) + 37px + 24px) 0 3vw;
+       background:var(--bg);border-bottom:1px solid var(--ink)}
+  .kop .uur{font-size:clamp(40px,5.4vw,80px);line-height:1.05;font-variant-numeric:lining-nums tabular-nums;letter-spacing:-.01em}
+  .kop .mand{text-align:right;font-size:clamp(14px,1.4vw,22px);line-height:1.1}
+  .kop .mand b{display:block;font-weight:400;font-size:2.1em;font-variant-numeric:lining-nums tabular-nums}
+  .kop .mand.vol b{color:var(--accent)}
+  .kop .mand.leeg b{color:var(--leeg)}
+  .kop .mand{flex:none}
+
+  /* wat er nu gebeurt: de zin van het moment waar je bent */
+  .kop .zin{flex:1;max-width:40ch;margin:0 auto;text-align:center;font-size:clamp(16px,1.55vw,26px);line-height:1.15;
+            min-height:2.3em;display:flex;flex-direction:column;align-items:center;justify-content:center}
+  .kop .zin .prijs{display:inline-block;margin-top:.45em;font-family:var(--sans);font-size:13px;letter-spacing:.06em;
+                   background:var(--groen);color:var(--zwart);border-radius:999px;padding:.3em .9em}
+  .kop .zin.avond .prijs,.kop .zin.nacht .prijs{background:var(--roze)}
+  .kop .zin.avond p{font-family:var(--sans);font-weight:700;letter-spacing:-.01em;line-height:1.02}
+  .kop .zin.nacht p{font-family:var(--sans);font-weight:700;text-transform:uppercase;letter-spacing:-.015em;line-height:.98}
+  .kop .zin.slot p{font-family:var(--serif)}
+
+
+  /* ---------- DE STROOK (de dag, van links naar rechts) ---------- */
+  .dag{position:relative;height:100svh;width:calc(var(--uur-w) * 24 + 100vw)}
+  /* de dag als verloop: zwart als het donker is buiten, dan groen, grijs, roze en weer zwart */
+  .strook{position:absolute;left:50vw;top:0;bottom:0;width:calc(var(--uur-w) * 24);
+          background:linear-gradient(90deg,
+            var(--zwart) 0%, var(--zwart) 22%,      /* 00:00 - 05:17 */
+            var(--groen) 31%, var(--groen) 38%,     /* 07:26 - 09:07 */
+            var(--grijs) 47%, var(--grijs) 68%,     /* 11:17 - 16:19 */
+            var(--roze) 78%, var(--roze) 83%,       /* 18:43 - 19:55 */
+            var(--zwart) 92%, var(--zwart) 100%)}   /* 22:05 - 24:00 */
+
+
+  /* een moment staat op zijn uur, de story vult de hoogte onder de kop */
+  .moment{position:absolute;left:calc(var(--uur) * var(--uur-w) - var(--kaart-w) / 2);top:var(--kop-h,110px);width:var(--kaart-w);z-index:2}
+  /* tijd, zin en prijs staan in de html zodat je ze makkelijk aanpast, maar je ziet ze in de kop */
+  .moment > .tijd,.moment > p,.moment > .prijs{display:none}
+
+  /* =========================================================
+     DE STORY-KAART (Instagram-stories, in de Koopverbod-kleuren)
+     alles binnenin schaalt mee met de kaart (em)
+     ========================================================= */
+  .kaart{position:relative;width:var(--kaart-w);height:var(--kaart-h);border-radius:0;overflow:hidden;
+         background:var(--zwart);color:var(--grijs);font-family:var(--sans);font-size:calc(var(--kaart-w) / 24);
+         box-shadow:0 1px 0 var(--zwart)}
+  /* het beeldvlak, de zwarte balk onderaan blijft vrij */
+  .kaart .vlak{position:absolute;left:0;right:0;top:0;bottom:4.4em;border-radius:10px;overflow:hidden;background:var(--grijs);color:var(--zwart)}
+
+  /* voortgangsbalk bovenaan: loopt vol terwijl de nu-lijn erdoor gaat */
+  .kaart .balk{position:absolute;z-index:3;top:.6em;left:.6em;right:.6em;display:flex;gap:.25em}
+  .kaart .balk i{flex:1;height:2px;border-radius:2px;background:rgba(226,226,226,.4);overflow:hidden;position:relative}
+  .kaart .balk i::after{content:"";position:absolute;inset:0;background:var(--grijs);transform-origin:left;transform:scaleX(var(--p,0))}
+  .kaart .balk i.af::after{transform:none}
+  .kaart.licht .balk i{background:rgba(0,0,0,.18)} .kaart.licht .balk i::after{background:var(--zwart)}
+
+  /* wie: avatar, naam, tijd, en rechts ··· en × */
+  .kaart .wie{position:absolute;z-index:3;top:1.35em;left:.75em;right:.75em;display:flex;align-items:center;gap:.55em;color:var(--grijs);font-size:1em}
+  .kaart.licht .wie{color:var(--zwart)}
+  .kaart .av{width:2.3em;height:2.3em;border-radius:50%;flex:none;display:grid;place-items:center;overflow:hidden;
+             font-family:var(--serif);font-size:1em;background:var(--grijs);color:var(--zwart);border:1px solid currentColor}
+  .kaart .av img{width:100%;height:100%;object-fit:cover}
+  .kaart .naam{font-weight:700;letter-spacing:-.005em;white-space:nowrap}
+  .kaart .naam small{display:block;font-weight:400;font-size:.82em;opacity:.85;margin-top:.05em}
+  .kaart .vink{display:inline-block;width:.85em;height:.85em;border-radius:50%;background:var(--groen);vertical-align:-.05em;margin-left:.2em;position:relative}
+  .kaart .vink::after{content:"";position:absolute;left:.28em;top:.16em;width:.2em;height:.38em;border:solid var(--zwart);border-width:0 .1em .1em 0;transform:rotate(45deg)}
+  .kaart .wanneer{opacity:.7;font-weight:400}
+  .kaart .knoppen{margin-left:auto;display:flex;gap:1em;align-items:center}
+  .kaart svg{display:block;width:1.5em;height:1.5em;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
+  /* onderbalk: gewoon verhaal of gesponsord */
+  .kaart .onder{position:absolute;left:0;right:0;bottom:0;height:4.4em;display:flex;align-items:center;gap:1em;padding:0 .9em;color:var(--grijs)}
+  .kaart .chat{flex:1;height:2.6em;border:1px solid rgba(226,226,226,.55);border-radius:999px;display:flex;align-items:center;padding:0 1em;
+               font-size:1em;white-space:nowrap;overflow:hidden}
+  .kaart .gesp{margin-left:auto;display:flex;align-items:center;gap:.5em;font-size:1em}
+
+  /* "Shoppen"-pil */
+  .kaart .shop{position:absolute;z-index:3;left:50%;bottom:1.4em;transform:translateX(-50%);display:flex;align-items:center;gap:.4em;
+               background:var(--grijs);color:var(--zwart);border-radius:.6em;padding:.55em 1em;font-size:1.25em;white-space:nowrap;
+               box-shadow:0 .2em .8em rgba(0,0,0,.18)}
+  .kaart .shop svg{width:1em;height:1em;stroke-width:2.4}
+
+  /* ---------- bouwstenen voor de inhoud ---------- */
+  .kaart .bodoni{font-family:var(--serif);font-weight:400;letter-spacing:-.01em}
+  .kaart .vol{position:absolute;inset:0}
+  .kaart .midden{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:4.5em 1.4em 3.5em}
+  .kaart img.stuk{display:block;width:100%;height:100%;object-fit:contain}
+  .kaart .tegel{background:var(--grijs);border-radius:.6em;overflow:hidden;padding:.6em}
+  .kaart .rooster{position:absolute;left:1.2em;right:1.2em;top:4.6em;bottom:0;display:grid;grid-template-columns:1fr 1fr;gap:.6em;align-content:start}
+  .kaart .rooster .tegel{aspect-ratio:4/5}
+  /* tekst-sticker zoals in stories */
+  .kaart .sticker{display:inline;background:var(--zwart);color:var(--grijs);padding:.15em .35em;line-height:1.55;font-weight:700;
+                  -webkit-box-decoration-break:clone;box-decoration-break:clone}
+  /* omkaderde letters (Black Friday-stijl) */
+  .kaart .kader{display:inline-block;border:.12em solid currentColor;padding:.02em .25em .05em;line-height:1;margin:.12em 0}
+
+  /* afteller-sticker */
+  .kaart .teller{background:var(--grijs);color:var(--zwart);border-radius:.8em;padding:.8em 1.1em;text-align:center;width:82%}
+  .kaart .teller small{display:block;font-size:.85em;letter-spacing:.08em;text-transform:uppercase;opacity:.7}
+  .kaart .teller b{display:block;font-family:var(--serif);font-weight:400;font-size:2.6em;font-variant-numeric:lining-nums tabular-nums;line-height:1.1}
+
+  /* meldingsbanner (iOS) */
+  .kaart .melding{position:absolute;left:.8em;right:.8em;top:4.6em;background:rgba(226,226,226,.96);color:var(--zwart);border-radius:1.1em;padding:.8em .9em;
+                  display:flex;gap:.7em;align-items:flex-start;font-size:.95em;box-shadow:0 .4em 1.4em rgba(0,0,0,.2)}
+  .kaart .melding .ic{width:2.2em;height:2.2em;border-radius:.55em;background:var(--roze);flex:none;display:grid;place-items:center}
+  .kaart .melding .ic svg{width:1.3em;height:1.3em;color:var(--zwart)}
+  .kaart .melding b{display:block}
+
+  /* drie tabbladen */
+  .kaart .tab{position:absolute;left:12%;right:12%;height:48%;background:var(--grijs);border-radius:.8em;overflow:hidden;box-shadow:0 .3em 1.2em rgba(0,0,0,.35)}
+  .kaart .tab header{height:1.9em;background:var(--zwart);color:var(--grijs);font-size:.85em;display:flex;align-items:center;padding:0 .8em;gap:.5em}
+  .kaart .tab img{height:calc(100% - 1.9em);margin:0 auto}
+  .kaart .tab img.dek{height:calc(100% - 1.9em)}
+
+  /* betaalknop */
+  .kaart .betaal{width:100%;background:var(--roze);color:var(--zwart);border-radius:999px;padding:.9em 1em;font-weight:700;font-size:1.2em;text-align:center}
+
+
+  /* echte advertentiebeelden */
+  .kaart .schaduw{position:absolute;left:0;right:0;top:0;height:22%;background:linear-gradient(rgba(0,0,0,.45),rgba(0,0,0,0));pointer-events:none}
+  .kaart .dek{object-fit:cover;width:100%;height:100%}
+  .kaart video.stuk{display:block}
+  .kaart .foto{border-radius:.6em;overflow:hidden;background:var(--grijs)}
+  .kaart .foto img{display:block;width:100%;height:100%;object-fit:cover}
+  .kaart .foto-rooster .foto{aspect-ratio:1}
+  .kaart .groot{position:absolute;left:1.2em;right:1.2em;top:4.6em;display:flex;flex-direction:column;gap:.6em}
+  .kaart .groot > .foto{aspect-ratio:1}
+  .kaart .groot .duo{display:grid;grid-template-columns:1fr 1fr;gap:.6em}
+  .kaart .groot .duo .foto{aspect-ratio:1}
+  /* de winkelmand-screenshot: grijswaarden en vermenigvuldigd, zodat hij in het groen opgaat */
+  .kaart img.mandbon{filter:grayscale(1) contrast(1.05);mix-blend-mode:multiply;border-radius:.6em}
+
+  @media (max-width:760px){
+    .kop{padding-left:5vw;gap:2px 3vw;flex-wrap:wrap}
+    .kop .zin{order:3;flex-basis:100%;max-width:none;align-items:flex-start;text-align:left;font-size:15px;min-height:3.6em;justify-content:flex-start}
+    .kop .zin p{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+    .kop .zin .prijs{margin-top:.3em;font-size:12px}
+  }
+  @media (prefers-reduced-motion:reduce){ html{scroll-behavior:auto} }
+</style>
+</head>
+<body>
+
+<header class="kop">
+  <div>
+    <div class="uur" id="uur">00:00</div>
+  </div>
+  <div class="zin" id="zin" aria-live="polite"></div>
+  <div class="mand" id="mand">in mandje<b id="bedrag">€0</b></div>
+</header>
+
+
+<main class="dag">
+  <div class="strook" id="strook">
+    <!--
+      Elk moment = een story.
+      --uur      = wanneer het gebeurde (7.5 = 07:30)
+      data-prijs = wat er in je mandje kwam (laat weg als er niets bij kwam)
+      .kaart.advert = gesponsord (Shoppen), .kaart.verhaal = gewone story (Chatbericht sturen…)
+      .kaart.licht  = lichte achtergrond, dan worden balk en naam zwart
+      Beelden: echte advertenties uit mijn Instagram-stories (27/11), uitgeknipt in g/.
+      De kaders rond de beelden staan in de vier Koopverbod-kleuren. Prijzen zijn geschat.
+    -->
+
+    <!-- 01:12 · gewone story -->
+    <article class="moment" style="--uur:1.2">
+      <span class="tijd">01:12</span>
+      <div class="kaart verhaal">
+        <div class="vlak" style="background:var(--zwart);color:var(--grijs)">
+          <div class="midden">
+            <div class="bodoni" style="font-size:3.4em;line-height:1;font-style:italic">gewoon<br>kijken.</div>
+            <div style="margin-top:1.4em"><span class="sticker" style="background:var(--groen);color:var(--zwart)">1 van 214 stories</span></div>
+          </div>
+        </div>
+        <div class="balk"><i></i></div>
+        <div class="wie"><span class="av"><img src="../menu/zak.png" alt=""></span><span class="naam">koopverbod <span class="wanneer">01:12</span></span>
+          <span class="knoppen"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r=".6"/><circle cx="12" cy="12" r=".6"/><circle cx="19" cy="12" r=".6"/></svg><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></span></div>
+        <div class="onder"><span class="chat">Chatbericht sturen…</span>
+          <svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>
+          <svg viewBox="0 0 24 24"><path d="M21 4L3 11l7 2.5L12.5 21z M10 13.5L21 4"/></svg></div>
+      </div>
+      <p>Nog één keer de app open. Gewoon kijken.</p>
+    </article>
+
+    <!-- 07:25 · advertentie asos, jas -->
+    <article class="moment" style="--uur:7.42" data-prijs="59.99">
+      <span class="tijd">07:25</span>
+      <div class="kaart advert licht">
+        <div class="vlak" style="background:var(--groen)"><div class="groot"><div class="foto"><img src="g/asos-jas-1.webp" alt=""></div><div class="duo"><div class="foto"><img src="g/asos-jas-2.webp" alt=""></div><div class="foto"><img src="g/asos-jas-3.webp" alt=""></div></div></div><span class="shop"><svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>Shoppen</span></div>
+        <div class="balk"><i></i><i></i></div>
+        <div class="wie"><span class="av" style="background:var(--zwart);color:var(--grijs)">a</span><span class="naam">asos<span class="vink"></span></span>
+          <span class="knoppen"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r=".6"/><circle cx="12" cy="12" r=".6"/><circle cx="19" cy="12" r=".6"/></svg><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></span></div>
+        <div class="onder"><span class="chat">Chatbericht sturen…</span><span class="gesp"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-3-6.2L20 4l-.8 3.6A8 8 0 0 1 20 12z"/></svg>Gesponsord</span></div>
+      </div>
+      <p>Wekker. Het eerste wat ik zie: een jas.</p>
+      <span class="prijs">+ €59,99 jas</span>
+    </article>
+
+    <!-- 08:36 · videoadvertentie NA-KD die je wegklikt -->
+    <article class="moment" style="--uur:8.6">
+      <span class="tijd">08:36</span>
+      <div class="kaart advert">
+        <div class="vlak" style="background:var(--zwart)"><video class="stuk vol dek" src="g/nakd.mp4" poster="g/nakd-poster.webp" autoplay muted loop playsinline></video><div class="schaduw"></div></div>
+        <div class="balk"><i></i><i></i><i></i></div>
+        <div class="wie"><span class="av" style="background:var(--grijs)">N</span><span class="naam">nakdfashion<span class="vink"></span> <span class="wanneer">1 van 3</span></span>
+          <span class="knoppen"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r=".6"/><circle cx="12" cy="12" r=".6"/><circle cx="19" cy="12" r=".6"/></svg><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></span></div>
+        <div class="onder"><span class="chat">Chatbericht sturen…</span><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg><span class="gesp"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-3-6.2L20 4l-.8 3.6A8 8 0 0 1 20 12z"/></svg>Gesponsord</span></div>
+      </div>
+      <p>Op de tram. <em>"Business as Unusual."</em> Ik klik het weg.</p>
+    </article>
+
+    <!-- 09:42 · Black Friday-ringen cainte -->
+    <article class="moment" style="--uur:9.7">
+      <span class="tijd">09:42</span>
+      <div class="kaart advert">
+        <div class="vlak" style="background:var(--zwart)"><img class="stuk vol dek" src="g/cainte.webp" alt=""><div class="schaduw"></div></div>
+        <div class="balk"><i class="af"></i><i class="af"></i><i class="af"></i><i></i></div>
+        <div class="wie"><span class="av" style="background:var(--grijs)">C</span><span class="naam">cainte<span class="vink"></span> <span class="wanneer">4 van 4</span></span>
+          <span class="knoppen"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r=".6"/><circle cx="12" cy="12" r=".6"/><circle cx="19" cy="12" r=".6"/></svg><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></span></div>
+        <div class="onder"><span class="chat">Chatbericht sturen…</span><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg><span class="gesp"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-3-6.2L20 4l-.8 3.6A8 8 0 0 1 20 12z"/></svg>Gesponsord</span></div>
+      </div>
+      <p>Eerste koffie. <em>"Up to 50% off."</em> Het is nog geen tien uur.</p>
+    </article>
+
+    <!-- 10:48 · advertentie susmies, paarse trui -->
+    <article class="moment" style="--uur:10.8">
+      <span class="tijd">10:48</span>
+      <div class="kaart advert">
+        <div class="vlak" style="background:var(--roze)"><div class="groot"><div class="foto"><img src="g/susmies-paars-1.webp" alt=""></div><div class="duo"><div class="foto"><img src="g/susmies-paars-2.webp" alt=""></div><div class="foto"><img src="g/susmies-paars-3.webp" alt=""></div></div></div></div>
+        <div class="balk"><i></i><i></i></div>
+        <div class="wie"><span class="av" style="background:var(--roze)">s</span><span class="naam">susmies<span class="vink"></span></span>
+          <span class="knoppen"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r=".6"/><circle cx="12" cy="12" r=".6"/><circle cx="19" cy="12" r=".6"/></svg><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></span></div>
+        <div class="onder"><span class="chat">Chatbericht sturen…</span><span class="gesp"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-3-6.2L20 4l-.8 3.6A8 8 0 0 1 20 12z"/></svg>Gesponsord</span></div>
+      </div>
+      <p>Tussen twee lessen door. Een paarse trui zonder rug.</p>
+    </article>
+
+    <!-- 12:30 · Black Friday nudeproject -->
+    <article class="moment" style="--uur:12.5" data-prijs="95">
+      <span class="tijd">12:30</span>
+      <div class="kaart advert">
+        <div class="vlak" style="background:var(--zwart)"><img class="stuk vol dek" src="g/nude.webp" alt=""><div class="schaduw"></div></div>
+        <div class="balk"><i class="af"></i><i class="af"></i><i></i><i></i></div>
+        <div class="wie"><span class="av" style="background:var(--groen)">N</span><span class="naam">nudeproject<span class="vink"></span> <span class="wanneer">3 van 4</span></span>
+          <span class="knoppen"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r=".6"/><circle cx="12" cy="12" r=".6"/><circle cx="19" cy="12" r=".6"/></svg><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></span></div>
+        <div class="onder"><span class="chat">Chatbericht sturen…</span><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg><span class="gesp"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-3-6.2L20 4l-.8 3.6A8 8 0 0 1 20 12z"/></svg>Gesponsord</span></div>
+      </div>
+      <p>Middagpauze. <em>"Black friday live now."</em> Die blauwe trui.</p>
+      <span class="prijs">+ €95 trui</span>
+    </article>
+
+    <!-- 13:42 · asos raster, weggeklikt -->
+    <article class="moment" style="--uur:13.7">
+      <span class="tijd">13:42</span>
+      <div class="kaart advert licht">
+        <div class="vlak" style="background:var(--grijs)"><div class="rooster foto-rooster"><div class="foto"><img src="g/asos-raster-1.webp" alt=""></div><div class="foto"><img src="g/asos-raster-2.webp" alt=""></div><div class="foto"><img src="g/asos-raster-3.webp" alt=""></div><div class="foto"><img src="g/asos-raster-4.webp" alt=""></div><div class="foto"><img src="g/asos-raster-5.webp" alt=""></div><div class="foto"><img src="g/asos-raster-6.webp" alt=""></div></div><span class="shop"><svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>Shoppen</span></div>
+        <div class="balk"><i></i><i></i></div>
+        <div class="wie"><span class="av" style="background:var(--zwart);color:var(--grijs)">a</span><span class="naam">asos<span class="vink"></span><small>▸ Verhaal uitbreiden</small></span>
+          <span class="knoppen"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r=".6"/><circle cx="12" cy="12" r=".6"/><circle cx="19" cy="12" r=".6"/></svg><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></span></div>
+        <div class="onder"><span class="chat">Chatbericht sturen…</span><span class="gesp"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-3-6.2L20 4l-.8 3.6A8 8 0 0 1 20 12z"/></svg>Gesponsord</span></div>
+      </div>
+      <p>Verhaal uitbreiden. Ik scrol verder dan ik wou.</p>
+    </article>
+
+    <!-- 15:06 · retargeting: de trui uit het mandje -->
+    <article class="moment" style="--uur:15.1">
+      <span class="tijd">15:06</span>
+      <div class="kaart advert licht">
+        <div class="vlak" style="background:var(--grijs)">
+          <div class="melding"><span class="ic"><svg viewBox="0 0 24 24"><path d="M3 6h18v12H3z M3 7l9 6 9-6"/></svg></span>
+            <span><b>nudeproject</b>Je hebt iets laten liggen in je winkelmandje.</span></div>
+          <div class="midden" style="padding-top:11em">
+            <div class="foto" style="width:62%;aspect-ratio:4/5"><img src="g/nude.webp" alt="" style="object-position:50% 30%"></div>
+            <div class="bodoni" style="font-size:1.9em;line-height:1.05;margin-top:.6em">Hij wacht<br><em>nog op je.</em></div>
+          </div>
+          <span class="shop" style="background:var(--zwart);color:var(--grijs)"><svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>Terug naar mandje</span>
+        </div>
+        <div class="balk"><i></i></div>
+        <div class="wie"><span class="av" style="background:var(--groen)">N</span><span class="naam">nudeproject<span class="vink"></span></span>
+          <span class="knoppen"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r=".6"/><circle cx="12" cy="12" r=".6"/><circle cx="19" cy="12" r=".6"/></svg><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></span></div>
+        <div class="onder"><span class="chat">Chatbericht sturen…</span><span class="gesp"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-3-6.2L20 4l-.8 3.6A8 8 0 0 1 20 12z"/></svg>Gesponsord</span></div>
+      </div>
+      <p>Mail: <em>"Je hebt iets laten liggen in je winkelmandje."</em></p>
+    </article>
+
+    <!-- 16:24 · haul-advertentie susmies (raster) -->
+    <article class="moment" style="--uur:16.4" data-prijs="29.95">
+      <span class="tijd">16:24</span>
+      <div class="kaart advert licht">
+        <div class="vlak" style="background:var(--groen)"><div class="rooster foto-rooster"><div class="foto"><img src="g/susmies-raster-1.webp" alt=""></div><div class="foto"><img src="g/susmies-raster-2.webp" alt=""></div><div class="foto"><img src="g/susmies-raster-3.webp" alt=""></div><div class="foto"><img src="g/susmies-raster-4.webp" alt=""></div><div class="foto"><img src="g/susmies-raster-5.webp" alt=""></div><div class="foto"><img src="g/susmies-raster-6.webp" alt=""></div></div><span class="shop"><svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>Shoppen</span></div>
+        <div class="balk"><i></i><i></i></div>
+        <div class="wie"><span class="av" style="background:var(--roze)">s</span><span class="naam">susmies<span class="vink"></span><small>▸ Verhaal uitbreiden</small></span>
+          <span class="knoppen"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r=".6"/><circle cx="12" cy="12" r=".6"/><circle cx="19" cy="12" r=".6"/></svg><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></span></div>
+        <div class="onder"><span class="chat">Chatbericht sturen…</span><span class="gesp"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-3-6.2L20 4l-.8 3.6A8 8 0 0 1 20 12z"/></svg>Gesponsord</span></div>
+      </div>
+      <p>Een vriendin stuurt een haul. "Dit moet je hebben."</p>
+      <span class="prijs">+ €29,95 gestreepte muts</span>
+    </article>
+
+    <!-- 17:30 · nii.hai raster, weggeklikt -->
+    <article class="moment" style="--uur:17.5">
+      <span class="tijd">17:30</span>
+      <div class="kaart advert">
+        <div class="vlak" style="background:var(--zwart)"><div class="rooster foto-rooster"><div class="foto"><img src="g/niihai-1.webp" alt=""></div><div class="foto"><img src="g/niihai-2.webp" alt=""></div><div class="foto"><img src="g/niihai-3.webp" alt=""></div><div class="foto"><img src="g/niihai-4.webp" alt=""></div><div class="foto"><img src="g/niihai-5.webp" alt=""></div><div class="foto"><img src="g/niihai-6.webp" alt=""></div></div><span class="shop"><svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>Shoppen</span></div>
+        <div class="balk"><i></i><i></i></div>
+        <div class="wie"><span class="av" style="background:var(--grijs)">n</span><span class="naam">nii.hai<small>▸ Verhaal uitbreiden</small></span>
+          <span class="knoppen"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r=".6"/><circle cx="12" cy="12" r=".6"/><circle cx="19" cy="12" r=".6"/></svg><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></span></div>
+        <div class="onder"><span class="chat">Chatbericht sturen…</span><span class="gesp"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-3-6.2L20 4l-.8 3.6A8 8 0 0 1 20 12z"/></svg>Gesponsord</span></div>
+      </div>
+      <p>Op weg naar huis. Zes outfits, één duim.</p>
+    </article>
+
+    <!-- 18:18 · sociale bewijskracht, opulaire -->
+    <article class="moment" style="--uur:18.3" data-prijs="39">
+      <span class="tijd">18:18</span>
+      <div class="kaart advert">
+        <div class="vlak" style="background:var(--zwart)"><img class="stuk vol dek" src="g/opulaire.webp" alt=""><div class="schaduw"></div></div>
+        <div class="balk"><i></i></div>
+        <div class="wie"><span class="av" style="background:var(--groen)">o</span><span class="naam">opulaire_jewelry</span>
+          <span class="knoppen"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r=".6"/><circle cx="12" cy="12" r=".6"/><circle cx="19" cy="12" r=".6"/></svg><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></span></div>
+        <div class="onder"><span class="chat">Chatbericht sturen…</span><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg><span class="gesp"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-3-6.2L20 4l-.8 3.6A8 8 0 0 1 20 12z"/></svg>Gesponsord</span></div>
+      </div>
+      <p><em>"Mila en 18.000 anderen shopten al bij ons."</em> Ik dan ook maar.</p>
+      <span class="prijs">+ €39 ring</span>
+    </article>
+
+    <!-- 19:12 · gratis bundel, theessencevault -->
+    <article class="moment" style="--uur:19.2" data-prijs="52">
+      <span class="tijd">19:12</span>
+      <div class="kaart advert licht">
+        <div class="vlak" style="background:var(--groen)"><div class="midden" style="padding:5em 1em 2.5em"><img class="stuk mandbon" src="g/essence.webp" alt=""></div></div>
+        <div class="balk"><i class="af"></i><i></i><i></i></div>
+        <div class="wie"><span class="av" style="background:var(--zwart);color:var(--grijs)">E</span><span class="naam">theessencevault<span class="vink"></span> <span class="wanneer">2 van 3</span></span>
+          <span class="knoppen"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r=".6"/><circle cx="12" cy="12" r=".6"/><circle cx="19" cy="12" r=".6"/></svg><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></span></div>
+        <div class="onder"><span class="chat">Chatbericht sturen…</span><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg><span class="gesp"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-3-6.2L20 4l-.8 3.6A8 8 0 0 1 20 12z"/></svg>Gesponsord</span></div>
+      </div>
+      <p>Twee parfumsets voor de prijs van één. <em>Gratis</em> is gratis.</p>
+      <span class="prijs">+ €52 parfum (£44,99)</span>
+    </article>
+
+    <!-- 20:12 · balibody, weggeklikt -->
+    <article class="moment" style="--uur:20.2">
+      <span class="tijd">20:12</span>
+      <div class="kaart advert">
+        <div class="vlak" style="background:var(--roze)"><img class="stuk vol dek" src="g/balibody.webp" alt=""><div class="schaduw"></div></div>
+        <div class="balk"><i class="af"></i><i></i><i></i></div>
+        <div class="wie"><span class="av" style="background:var(--roze)">B</span><span class="naam">balibody<span class="vink"></span> <span class="wanneer">2 van 3</span></span>
+          <span class="knoppen"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r=".6"/><circle cx="12" cy="12" r=".6"/><circle cx="19" cy="12" r=".6"/></svg><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></span></div>
+        <div class="onder"><span class="chat">Chatbericht sturen…</span><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg><span class="gesp"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-3-6.2L20 4l-.8 3.6A8 8 0 0 1 20 12z"/></svg>Gesponsord</span></div>
+      </div>
+      <p>Na het eten. 40% korting op bruiningsmelk. Het is november.</p>
+    </article>
+
+    <!-- 21:24 · gewone story: drie tabbladen -->
+    <article class="moment" style="--uur:21.4">
+      <span class="tijd">21:24</span>
+      <div class="kaart verhaal">
+        <div class="vlak" style="background:var(--zwart)">
+          <div class="tab" style="top:9%;transform:rotate(-6deg)"><header>tab 1 · nudeproject</header><img class="stuk dek" src="g/nude.webp" alt="" style="object-position:50% 30%"></div>
+          <div class="tab" style="top:24%;transform:rotate(4deg)"><header>tab 2 · susmies</header><img class="stuk dek" src="g/susmies-raster-5.webp" alt=""></div>
+          <div class="tab" style="top:40%;transform:rotate(-2deg)"><header>tab 3 · opulaire</header><img class="stuk dek" src="g/opulaire.webp" alt="" style="object-position:50% 45%"></div>
+        </div>
+        <div class="balk"><i class="af"></i><i></i></div>
+        <div class="wie"><span class="av"><img src="../menu/zak.png" alt=""></span><span class="naam">koopverbod <span class="wanneer">21:24</span></span>
+          <span class="knoppen"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r=".6"/><circle cx="12" cy="12" r=".6"/><circle cx="19" cy="12" r=".6"/></svg><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></span></div>
+        <div class="onder"><span class="chat">Chatbericht sturen…</span>
+          <svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>
+          <svg viewBox="0 0 24 24"><path d="M21 4L3 11l7 2.5L12.5 21z M10 13.5L21 4"/></svg></div>
+      </div>
+      <p>In de zetel. Drie tabbladen open.</p>
+    </article>
+
+    <!-- 22:06 · nacht: inprintwetrust -->
+    <article class="moment" style="--uur:22.1" data-prijs="35">
+      <span class="tijd">22:06</span>
+      <div class="kaart advert">
+        <div class="vlak" style="background:var(--roze)"><div class="groot"><div class="foto"><img src="g/inprint-1.webp" alt=""></div><div class="duo"><div class="foto"><img src="g/inprint-2.webp" alt=""></div><div class="foto"><img src="g/inprint-3.webp" alt=""></div></div></div></div>
+        <div class="balk"><i></i><i></i><i></i></div>
+        <div class="wie"><span class="av" style="background:var(--zwart);color:var(--roze)">i</span><span class="naam">inprintwetrust.co</span>
+          <span class="knoppen"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r=".6"/><circle cx="12" cy="12" r=".6"/><circle cx="19" cy="12" r=".6"/></svg><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></span></div>
+        <div class="onder"><span class="chat">Chatbericht sturen…</span><span class="gesp"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-3-6.2L20 4l-.8 3.6A8 8 0 0 1 20 12z"/></svg>Gesponsord</span></div>
+      </div>
+      <p>Nog één T-shirt. Voor de grap.</p>
+      <span class="prijs">+ €35 T-shirt</span>
+    </article>
+
+    <!-- 22:57 · de betaalknop -->
+    <article class="moment" style="--uur:22.95">
+      <span class="tijd">22:57</span>
+      <div class="kaart advert">
+        <div class="vlak" style="background:var(--zwart);color:var(--grijs)">
+          <div class="midden" style="justify-content:flex-end;padding-bottom:2em">
+            <div class="bodoni" style="font-size:1.5em;opacity:.8">jouw mandje</div>
+            <div class="bodoni totaal" style="font-size:3.6em;line-height:1.05;color:var(--roze)">€310,94</div>
+            <div style="font-size:.85em;opacity:.7;margin:.4em 0 1.6em">6 artikelen · gratis verzending</div>
+            <div class="betaal">Betalen</div>
+            <div style="font-size:.8em;opacity:.6;margin-top:.8em">Vandaag besteld, morgen in huis</div>
+          </div>
+        </div>
+        <div class="balk"><i></i></div>
+        <div class="wie"><span class="av" style="background:var(--roze)">€</span><span class="naam">afrekenen <span class="wanneer">22:57</span></span>
+          <span class="knoppen"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></span></div>
+        <div class="onder"><span class="chat">Chatbericht sturen…</span><span class="gesp">Gesponsord</span></div>
+      </div>
+      <p>In bed. Mandje vol. Vinger boven "betalen".</p>
+    </article>
+
+    <!-- 23:54 · het einde van de dag -->
+    <article class="moment slot" style="--uur:23.9" id="slot">
+      <span class="tijd">23:54</span>
+      <div class="kaart verhaal licht">
+        <div class="vlak" style="background:var(--grijs)">
+          <div class="midden">
+            <div style="width:4.2em;height:4.2em;border-radius:50%;border:2px solid var(--groen);display:grid;place-items:center;margin-bottom:1em">
+              <svg viewBox="0 0 24 24" style="width:2em;height:2em;color:var(--zwart)"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+            <div class="bodoni" style="font-size:2.2em;line-height:1.05">Je bent<br><em>helemaal bij.</em></div>
+            <div style="font-size:.9em;margin-top:.8em;opacity:.7">App gesloten om 23:54</div>
+          </div>
+        </div>
+        <div class="balk"><i></i></div>
+        <div class="wie"><span class="av"><img src="../menu/zak.png" alt=""></span><span class="naam">koopverbod <span class="wanneer">23:54</span></span></div>
+        <div class="onder"><span class="chat">Chatbericht sturen…</span>
+          <svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>
+          <svg viewBox="0 0 24 24"><path d="M21 4L3 11l7 2.5L12.5 21z M10 13.5L21 4"/></svg></div>
+      </div>
+      <p>Niet geklikt. App dicht. <em>Mandje leeg.</em></p>
+    </article>
+  </div>
+</main>
+
+<script>
+(function(){
+  var strook = document.getElementById('strook');
+  var zinEl = document.getElementById('zin'), zinNu = -2;
+  var uurEl = document.getElementById('uur'), bedragEl = document.getElementById('bedrag'), mandEl = document.getElementById('mand');
+  var momenten = [].slice.call(strook.querySelectorAll('.moment'));
+  var SLOT = 23.9;                                // vanaf dit uur is het mandje weer leeg
+
+  /* de dag begint meteen onder de kop */
+  var kop = document.querySelector('.kop');
+  function kopHoogte(){ document.documentElement.style.setProperty('--kop-h', kop.offsetHeight + 'px'); vorige = -1; teken(); }
+
+
+  /* dagdeel per moment: overdag rustig, 's avonds luider, 's nachts schreeuwt de webshop */
+  momenten.forEach(function(m){
+    var u = parseFloat(m.style.getPropertyValue('--uur'));
+    m.dataset.uur = u;
+    if(m.classList.contains('slot')) return;
+    if(u >= 22 || u < 2) m.classList.add('nacht');
+    else if(u >= 19) m.classList.add('avond');
+  });
+
+  function dagdeel(u){
+    if(u < 6.5) return 'nacht';
+    if(u < 10)  return 'ochtend';
+    if(u < 18)  return 'dag';
+    if(u < 21)  return 'avond';
+    return 'nacht';
+  }
+  var html = document.documentElement, huidig = '';
+
+  function uurNu(){
+    var u = window.scrollX / strook.offsetWidth * 24;
+    return Math.max(0, Math.min(24, u));
+  }
+  function klok(u){
+    var m = Math.min(1439, Math.floor(u * 60)), h = Math.floor(m / 60), mm = m % 60;
+    return (h < 10 ? '0' : '') + h + ':' + (mm < 10 ? '0' : '') + mm;
+  }
+  function euro(n){ return '€' + (Math.round(n * 100) / 100).toFixed(n % 1 ? 2 : 0).replace('.', ','); }
+
+  var vorige = -1;
+  function teken(){
+    var u = uurNu();
+    if(Math.abs(u - vorige) < .002) return; vorige = u;
+
+    uurEl.textContent = klok(u);
+
+    var d = dagdeel(u);
+    if(d !== huidig){ if(huidig) html.classList.remove(huidig); html.classList.add(d); huidig = d; }
+
+    /* mandje: alles wat je al voorbij gescrold bent */
+    var som = 0;
+    momenten.forEach(function(m){
+      var mu = parseFloat(m.dataset.uur), p = parseFloat(m.dataset.prijs || 0);
+      if(mu <= u + 1e-6) som += p;
+    });
+    var leeg = u >= SLOT;
+    bedragEl.textContent = euro(leeg ? 0 : som);
+    mandEl.classList.toggle('vol', !leeg && som > 0);
+    mandEl.classList.toggle('leeg', leeg);
+
+    /* de zin in de kop: het laatste moment dat je bereikt hebt */
+    var nu = -1;
+    momenten.forEach(function(m, i){ if(parseFloat(m.dataset.uur) <= u + 1e-6) nu = i; });
+    if(nu !== zinNu){
+      zinNu = nu;
+      zinEl.className = 'zin';
+      if(nu < 0){ zinEl.innerHTML = ''; }
+      else {
+        var m = momenten[nu], p = m.querySelector(':scope > p'), pr = m.querySelector(':scope > .prijs');
+        ['avond','nacht','slot'].forEach(function(c){ if(m.classList.contains(c)) zinEl.classList.add(c); });
+        zinEl.innerHTML = (p ? '<p>' + p.innerHTML + '</p>' : '') + (pr ? '<span class="prijs">' + pr.innerHTML + '</span>' : '');
+      }
+    }
+
+    /* story-balkjes lopen vol terwijl de nu-lijn door de kaart gaat */
+    var lijn = innerWidth / 2;
+    momenten.forEach(function(m){
+      var k = m.querySelector('.kaart'); if(!k) return;
+      var r = k.getBoundingClientRect();
+      var p = Math.max(0, Math.min(1, (lijn - r.left) / r.width));
+      var balkjes = k.querySelectorAll('.balk i:not(.af)');
+      var n = balkjes.length;
+      for(var i = 0; i < n; i++){
+        balkjes[i].style.setProperty('--p', Math.max(0, Math.min(1, p * n - i)));
+      }
+    });
+  }
+
+  /* het wieltje van een muis scrolt horizontaal */
+  addEventListener('wheel', function(e){
+    if(e.ctrlKey) return;
+    if(Math.abs(e.deltaY) > Math.abs(e.deltaX)){
+      e.preventDefault();
+      window.scrollBy(e.deltaY * (e.deltaMode === 1 ? 32 : 1), 0);
+    }
+  }, { passive: false });
+
+  var wacht = false;
+  addEventListener('scroll', function(){ if(!wacht){ wacht = true; requestAnimationFrame(function(){ wacht = false; teken(); }); } }, { passive: true });
+  addEventListener('resize', kopHoogte);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(kopHoogte);
+
+  /* afteller in de lipgloss-advertentie: loopt altijd, eindigt nooit echt */
+  var tellers = document.querySelectorAll('.afteller'), rest = 1 * 3600 + 53 * 60 + 59;
+  setInterval(function(){
+    rest = rest > 0 ? rest - 1 : 7199;
+    var h = Math.floor(rest / 3600), m = Math.floor(rest % 3600 / 60), s = rest % 60;
+    var txt = '0' + h + ':' + (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s;
+    for(var i = 0; i < tellers.length; i++) tellers[i].textContent = txt;
+  }, 1000);
+
+  /* de dag begint links, om middernacht */
+  if(!location.hash && history.scrollRestoration) history.scrollRestoration = 'manual';
+  window.scrollTo(0, 0);
+  kopHoogte();
+})();
+</script>
+<script src="../menu/menu.js" defer></script>
+</body>
+</html>

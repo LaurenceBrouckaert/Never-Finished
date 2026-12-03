@@ -66,6 +66,20 @@
   /* tijd, zin en prijs staan in de html zodat je ze makkelijk aanpast, maar je ziet ze in de kop */
   .moment > .tijd,.moment > p,.moment > .prijs{display:none}
 
+  /* de zin van elk moment staat tussen deze story en de volgende (--gat = uren tot de volgende) */
+  .moment > .tussen{position:absolute;left:100%;top:0;height:var(--kaart-h);
+       width:min(calc(var(--gat,1) * var(--uur-w) - var(--kaart-w)), calc(var(--kaart-w) * 1.1));
+       display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;
+       padding:0 .7em;color:var(--zwart);font-family:var(--serif);font-size:clamp(14px,calc(var(--kaart-w) / 24),26px);line-height:1.15;
+       hyphens:auto;-webkit-hyphens:auto;overflow-wrap:break-word}
+  .moment > .tussen.licht{color:var(--grijs)}
+  .moment > .tussen .prijs{display:inline-block;margin-top:.6em;font-family:var(--sans);font-size:.6em;letter-spacing:.06em;
+       background:var(--groen);color:var(--zwart);border-radius:999px;padding:.3em .9em;white-space:nowrap}
+  .moment.avond > .tussen .prijs,.moment.nacht > .tussen .prijs{background:var(--roze)}
+  .moment.avond > .tussen p{font-family:var(--sans);font-weight:700;letter-spacing:-.01em;line-height:1.02}
+  .moment.nacht > .tussen p{font-family:var(--sans);font-weight:700;text-transform:uppercase;letter-spacing:-.015em;line-height:.98}
+  .moment.slot > .tussen p{font-family:var(--serif);font-weight:400;text-transform:none}
+
   /* =========================================================
      DE STORY-KAART (Instagram-stories, in de Koopverbod-kleuren)
      alles binnenin schaalt mee met de kaart (em)
@@ -174,7 +188,6 @@
   <div>
     <div class="uur" id="uur">00:00</div>
   </div>
-  <div class="zin" id="zin" aria-live="polite"></div>
   <div class="mand" id="mand">in mandje<b id="bedrag">€0</b></div>
 </header>
 
@@ -221,7 +234,7 @@
           <span class="knoppen"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r=".6"/><circle cx="12" cy="12" r=".6"/><circle cx="19" cy="12" r=".6"/></svg><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></span></div>
         <div class="onder"><span class="chat">Chatbericht sturen…</span><span class="gesp"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-3-6.2L20 4l-.8 3.6A8 8 0 0 1 20 12z"/></svg>Gesponsord</span></div>
       </div>
-      <p>Wekker. Het eerste wat ik zie: een jas.</p>
+      <p>Wekker. Het eerste wat ik zie.</p>
       <span class="prijs">+ €59,99 jas</span>
     </article>
 
@@ -235,7 +248,7 @@
           <span class="knoppen"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r=".6"/><circle cx="12" cy="12" r=".6"/><circle cx="19" cy="12" r=".6"/></svg><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></span></div>
         <div class="onder"><span class="chat">Chatbericht sturen…</span><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg><span class="gesp"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-3-6.2L20 4l-.8 3.6A8 8 0 0 1 20 12z"/></svg>Gesponsord</span></div>
       </div>
-      <p>Op de tram. <em>"Business as Unusual."</em> Ik klik het weg.</p>
+      <p>Op de tram. Ik klik het weg.</p>
     </article>
 
     <!-- 09:42 · Black Friday-ringen cainte -->
@@ -248,7 +261,7 @@
           <span class="knoppen"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r=".6"/><circle cx="12" cy="12" r=".6"/><circle cx="19" cy="12" r=".6"/></svg><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></span></div>
         <div class="onder"><span class="chat">Chatbericht sturen…</span><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg><span class="gesp"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-3-6.2L20 4l-.8 3.6A8 8 0 0 1 20 12z"/></svg>Gesponsord</span></div>
       </div>
-      <p>Eerste koffie. <em>"Up to 50% off."</em> Het is nog geen tien uur.</p>
+      <p>Eerste koffie.</p>
     </article>
 
     <!-- 10:48 · advertentie susmies, paarse trui -->
@@ -261,7 +274,7 @@
           <span class="knoppen"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r=".6"/><circle cx="12" cy="12" r=".6"/><circle cx="19" cy="12" r=".6"/></svg><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></span></div>
         <div class="onder"><span class="chat">Chatbericht sturen…</span><span class="gesp"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-3-6.2L20 4l-.8 3.6A8 8 0 0 1 20 12z"/></svg>Gesponsord</span></div>
       </div>
-      <p>Tussen twee lessen door. Een paarse trui zonder rug.</p>
+      <p>Tussen twee lessen door.</p>
     </article>
 
     <!-- 12:30 · Black Friday nudeproject -->
@@ -274,7 +287,7 @@
           <span class="knoppen"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r=".6"/><circle cx="12" cy="12" r=".6"/><circle cx="19" cy="12" r=".6"/></svg><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></span></div>
         <div class="onder"><span class="chat">Chatbericht sturen…</span><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg><span class="gesp"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-3-6.2L20 4l-.8 3.6A8 8 0 0 1 20 12z"/></svg>Gesponsord</span></div>
       </div>
-      <p>Middagpauze. <em>"Black friday live now."</em> Die blauwe trui.</p>
+      <p>Middagpauze.</p>
       <span class="prijs">+ €95 trui</span>
     </article>
 
@@ -288,7 +301,7 @@
           <span class="knoppen"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r=".6"/><circle cx="12" cy="12" r=".6"/><circle cx="19" cy="12" r=".6"/></svg><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></span></div>
         <div class="onder"><span class="chat">Chatbericht sturen…</span><span class="gesp"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-3-6.2L20 4l-.8 3.6A8 8 0 0 1 20 12z"/></svg>Gesponsord</span></div>
       </div>
-      <p>Verhaal uitbreiden. Ik scrol verder dan ik wou.</p>
+      <p>Ik scrol verder dan ik wou.</p>
     </article>
 
     <!-- 15:06 · retargeting: de trui uit het mandje -->
@@ -309,7 +322,6 @@
           <span class="knoppen"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r=".6"/><circle cx="12" cy="12" r=".6"/><circle cx="19" cy="12" r=".6"/></svg><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></span></div>
         <div class="onder"><span class="chat">Chatbericht sturen…</span><span class="gesp"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-3-6.2L20 4l-.8 3.6A8 8 0 0 1 20 12z"/></svg>Gesponsord</span></div>
       </div>
-      <p>Mail: <em>"Je hebt iets laten liggen in je winkelmandje."</em></p>
     </article>
 
     <!-- 16:24 · haul-advertentie susmies (raster) -->
@@ -349,7 +361,7 @@
           <span class="knoppen"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r=".6"/><circle cx="12" cy="12" r=".6"/><circle cx="19" cy="12" r=".6"/></svg><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></span></div>
         <div class="onder"><span class="chat">Chatbericht sturen…</span><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg><span class="gesp"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-3-6.2L20 4l-.8 3.6A8 8 0 0 1 20 12z"/></svg>Gesponsord</span></div>
       </div>
-      <p><em>"Mila en 18.000 anderen shopten al bij ons."</em> Ik dan ook maar.</p>
+      <p>Ik dan ook maar.</p>
       <span class="prijs">+ €39 ring</span>
     </article>
 
@@ -363,7 +375,7 @@
           <span class="knoppen"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r=".6"/><circle cx="12" cy="12" r=".6"/><circle cx="19" cy="12" r=".6"/></svg><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></span></div>
         <div class="onder"><span class="chat">Chatbericht sturen…</span><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg><span class="gesp"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-3-6.2L20 4l-.8 3.6A8 8 0 0 1 20 12z"/></svg>Gesponsord</span></div>
       </div>
-      <p>Twee parfumsets voor de prijs van één. <em>Gratis</em> is gratis.</p>
+      <p><em>Gratis</em> is gratis.</p>
       <span class="prijs">+ €52 parfum (£44,99)</span>
     </article>
 
@@ -377,7 +389,7 @@
           <span class="knoppen"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r=".6"/><circle cx="12" cy="12" r=".6"/><circle cx="19" cy="12" r=".6"/></svg><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></span></div>
         <div class="onder"><span class="chat">Chatbericht sturen…</span><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg><span class="gesp"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-3-6.2L20 4l-.8 3.6A8 8 0 0 1 20 12z"/></svg>Gesponsord</span></div>
       </div>
-      <p>Na het eten. 40% korting op bruiningsmelk. Het is november.</p>
+      <p>Na het eten. Bruiningsmelk. Het is november.</p>
     </article>
 
     <!-- 21:24 · gewone story: drie tabbladen -->
@@ -396,7 +408,6 @@
           <svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>
           <svg viewBox="0 0 24 24"><path d="M21 4L3 11l7 2.5L12.5 21z M10 13.5L21 4"/></svg></div>
       </div>
-      <p>In de zetel. Drie tabbladen open.</p>
     </article>
 
     <!-- 22:06 · nacht: inprintwetrust -->
@@ -409,7 +420,6 @@
           <span class="knoppen"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r=".6"/><circle cx="12" cy="12" r=".6"/><circle cx="19" cy="12" r=".6"/></svg><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></span></div>
         <div class="onder"><span class="chat">Chatbericht sturen…</span><span class="gesp"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-3-6.2L20 4l-.8 3.6A8 8 0 0 1 20 12z"/></svg>Gesponsord</span></div>
       </div>
-      <p>Nog één T-shirt. Voor de grap.</p>
       <span class="prijs">+ €35 T-shirt</span>
     </article>
 
@@ -431,7 +441,7 @@
           <span class="knoppen"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></span></div>
         <div class="onder"><span class="chat">Chatbericht sturen…</span><span class="gesp">Gesponsord</span></div>
       </div>
-      <p>In bed. Mandje vol. Vinger boven "betalen".</p>
+      <p>In bed. Vinger boven "betalen".</p>
     </article>
 
     <!-- 23:54 · het einde van de dag -->
@@ -452,7 +462,7 @@
           <svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>
           <svg viewBox="0 0 24 24"><path d="M21 4L3 11l7 2.5L12.5 21z M10 13.5L21 4"/></svg></div>
       </div>
-      <p>Niet geklikt. App dicht. <em>Mandje leeg.</em></p>
+      <p>Niet geklikt.</p>
     </article>
   </div>
 </main>
@@ -460,7 +470,6 @@
 <script>
 (function(){
   var strook = document.getElementById('strook');
-  var zinEl = document.getElementById('zin'), zinNu = -2;
   var uurEl = document.getElementById('uur'), bedragEl = document.getElementById('bedrag'), mandEl = document.getElementById('mand');
   var momenten = [].slice.call(strook.querySelectorAll('.moment'));
   var SLOT = 23.9;                                // vanaf dit uur is het mandje weer leeg
@@ -477,6 +486,21 @@
     if(m.classList.contains('slot')) return;
     if(u >= 22 || u < 2) m.classList.add('nacht');
     else if(u >= 19) m.classList.add('avond');
+  });
+
+  /* de zin (en prijs) van elk moment komt tussen deze story en de volgende te staan */
+  momenten.forEach(function(m, i){
+    var u = parseFloat(m.dataset.uur);
+    var volgend = momenten[i + 1] ? parseFloat(momenten[i + 1].dataset.uur) : u + 1.34;
+    m.style.setProperty('--gat', volgend - u);
+    var p = m.querySelector(':scope > p');   /* de prijs zelf zie je stijgen in het mandje */
+    if(!p) return;
+    var t = document.createElement('div');
+    t.className = 'tussen';
+    var midden = (u + volgend) / 2;
+    if(midden < 6 || midden >= 20) t.classList.add('licht');   /* op zwart of donkerroze: lichte letters */
+    t.innerHTML = '<p>' + p.innerHTML + '</p>';
+    m.appendChild(t);
   });
 
   function dagdeel(u){
@@ -518,20 +542,6 @@
     bedragEl.textContent = euro(leeg ? 0 : som);
     mandEl.classList.toggle('vol', !leeg && som > 0);
     mandEl.classList.toggle('leeg', leeg);
-
-    /* de zin in de kop: het laatste moment dat je bereikt hebt */
-    var nu = -1;
-    momenten.forEach(function(m, i){ if(parseFloat(m.dataset.uur) <= u + 1e-6) nu = i; });
-    if(nu !== zinNu){
-      zinNu = nu;
-      zinEl.className = 'zin';
-      if(nu < 0){ zinEl.innerHTML = ''; }
-      else {
-        var m = momenten[nu], p = m.querySelector(':scope > p'), pr = m.querySelector(':scope > .prijs');
-        ['avond','nacht','slot'].forEach(function(c){ if(m.classList.contains(c)) zinEl.classList.add(c); });
-        zinEl.innerHTML = (p ? '<p>' + p.innerHTML + '</p>' : '') + (pr ? '<span class="prijs">' + pr.innerHTML + '</span>' : '');
-      }
-    }
 
     /* story-balkjes lopen vol terwijl de nu-lijn door de kaart gaat */
     var lijn = innerWidth / 2;
