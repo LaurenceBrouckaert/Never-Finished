@@ -141,7 +141,9 @@ var STRATEN = [
   { naam: 'Kortrijksepoortstraat', dik: 12, pt: [[51.0468,3.7197],[51.0460,3.7180],[51.0452,3.7160],[51.0447,3.7148]] },
   { naam: 'Sint-Pietersnieuwstraat', dik: 12, pt: [[51.0517,3.7246],[51.0500,3.7247],[51.0480,3.7246],[51.0447,3.7243]] },
   { naam: 'Belfortstraat', dik: 10, pt: [[51.0547,3.7230],[51.0555,3.7258],[51.0560,3.7290],[51.0565,3.7330]] },
-  { naam: 'Kouter', dik: 14, pt: [[51.0489,3.7240],[51.0491,3.7254]] }
+  { naam: 'Kouter', dik: 14, pt: [[51.0489,3.7240],[51.0491,3.7254]] },
+  { naam: 'Zwartezustersstraat', dik: 12, pt: [[51.0528,3.7163],[51.0526,3.7170],[51.0521,3.7186],[51.0517,3.7195],[51.0515,3.7204]] },
+  { naam: 'Onderbergen', dik: 12, pt: [[51.0515,3.7204],[51.0529,3.7204],[51.0541,3.7207]] }
 ];
 var LEIE = [[51.0447,3.7183],[51.0470,3.7188],[51.0495,3.7192],[51.0515,3.7189],[51.0530,3.7192],[51.0545,3.7202],
             [51.0560,3.7206],[51.0573,3.7213],[51.0582,3.7228],[51.0584,3.7247],[51.0579,3.7266],[51.0590,3.7300],[51.0598,3.7330]];
@@ -159,12 +161,15 @@ var PLEKKEN = [
    n = nummer van de foto in Editie 2/g. Prijzen en herkomst zijn voorlopig verzonnen.
    ========================================================= */
 var WINKELS = [
-  { naam: 'Primark', adres: 'Langemunt 54', pt: [51.0562,3.7243], kleren: [
-      { n: 21, naam: 'Longsleeve met print', prijs: 9 } ] },
+  { naam: 'Think Twice', adres: 'Ajuinlei 15A', pt: [51.0518,3.7192], tweedehands: true, kleren: [
+      { n: 24, naam: 'College-sweater', prijs: 8 }, { n: 12, naam: 'Camobroek', prijs: 11 },
+      { n: 11, naam: 'Beige cargobroek', prijs: 10 } ] },
   { naam: '& Other Stories', adres: 'Veldstraat 2', pt: [51.0538,3.7214], kleren: [
       { n: 7, naam: 'Witte blouse', prijs: 69 }, { n: 8, naam: 'Wit hemd', prijs: 59 } ] },
   { naam: 'Pull&Bear', adres: 'Veldstraat 18', pt: [51.0531,3.7215], kleren: [
       { n: 20, naam: 'Raglanshirt', prijs: 19.99 }, { n: 30, naam: 'Camo T-shirt', prijs: 15.99 } ] },
+  /* hier kocht ik niets, maar hij staat op de route */
+  { naam: 'Stradivarius', adres: 'Veldstraat', pt: [51.0527,3.7216], leeg: true, kant: 1, kleren: [] },
   { naam: 'Zara', adres: 'Veldstraat 31-37', pt: [51.0524,3.7217], kleren: [
       { n: 1, naam: 'Paarse V-hals trui', prijs: 35.95 }, { n: 13, naam: 'Zwarte top met kant', prijs: 25.95 },
       { n: 29, naam: 'Bessenrode longsleeve', prijs: 17.95 } ] },
@@ -174,19 +179,19 @@ var WINKELS = [
       { n: 22, naam: 'Gestreepte trui', prijs: 30 }, { n: 9, naam: 'Grijze sweater', prijs: 25 } ] },
   { naam: 'Mango', adres: 'Veldstraat 67', pt: [51.0506,3.7220], kleren: [
       { n: 31, naam: 'Kaki jas', prijs: 79.99 }, { n: 3, naam: 'Roze windjack', prijs: 49.99 } ] },
-  { naam: 'COS', adres: 'Kortedagsteeg 2F', pt: [51.0498,3.7233], kleren: [
+  { naam: 'COS', adres: 'Kortedagsteeg 2F', pt: [51.0498,3.7232], kleren: [
       { n: 6, naam: 'Grijze plooitop', prijs: 89 }, { n: 5, naam: 'Rokje met veren', prijs: 115 } ] },
   { naam: 'H&M', adres: 'Veldstraat 94', pt: [51.0491,3.7223], kleren: [
       { n: 19, naam: 'Blauwe sweater', prijs: 24.99 } ] },
-  { naam: 'Think Twice', adres: 'Brabantdam 14', pt: [51.0485,3.7259], tweedehands: true, kleren: [
-      { n: 2, naam: 'Sweater met kikker', prijs: 8 }, { n: 4, naam: 'Bolivia-longsleeve', prijs: 6 },
-      { n: 18, naam: 'Geruite hoodie', prijs: 10 } ] },
   { naam: 'Think Twice', adres: 'Nederkouter 118', pt: [51.0470,3.7197], tweedehands: true, kleren: [
       { n: 10, naam: 'Paisleyrok', prijs: 7 }, { n: 25, naam: 'Jeans met bloemen', prijs: 12 },
       { n: 26, naam: 'Luipaardbroek', prijs: 9 } ] },
-  { naam: 'Think Twice', adres: 'Ajuinlei 15A', pt: [51.0518,3.7192], tweedehands: true, kleren: [
-      { n: 24, naam: 'College-sweater', prijs: 8 }, { n: 12, naam: 'Camobroek', prijs: 11 },
-      { n: 11, naam: 'Beige cargobroek', prijs: 10 } ] },
+  { naam: 'Think Twice', adres: 'Brabantdam 14', pt: [51.0485,3.7259], tweedehands: true, kleren: [
+      { n: 2, naam: 'Sweater met kikker', prijs: 8 }, { n: 4, naam: 'Bolivia-longsleeve', prijs: 6 },
+      { n: 18, naam: 'Geruite hoodie', prijs: 10 } ] },
+  /* laatste stop */
+  { naam: 'Primark', adres: 'Langemunt 54', pt: [51.0562,3.7243], kleren: [
+      { n: 21, naam: 'Longsleeve met print', prijs: 9 } ] },
 
   /* online: aan de rand van de kaart, in de richting waar het pakje vandaan komt */
   { naam: 'ASOS', adres: 'online · uit Londen', ver: [51.5072,-0.1276], kleren: [
@@ -197,7 +202,83 @@ var WINKELS = [
       { n: 0, naam: 'Gestreepte V-trui', prijs: 14 }, { n: 14, naam: 'Bedrukte broek', prijs: 9 } ] }
 ];
 
-
+/* =========================================================
+   DE ROUTE: van LUCA (Alexianenplein) door de straten tot aan Primark.
+   Kaart en wandeling gebruiken allebei deze lijn, zo staan ze altijd op dezelfde plek.
+   straat = de straat van dit punt tot het volgende.
+   ========================================================= */
+var ROUTE = [
+  { pt: [51.0528,3.7163], straat: 'Alexianenplein' },
+  { pt: [51.0526,3.7170], straat: 'Zwartezustersstraat' },
+  { pt: [51.0521,3.7186], straat: 'Ajuinlei' },
+  { pt: [51.0517,3.7195], straat: 'Zwartezustersstraat' },
+  { pt: [51.0515,3.7204], straat: 'Onderbergen' },
+  { pt: [51.0529,3.7204], straat: 'Onderbergen' },
+  { pt: [51.0541,3.7207], straat: 'Korenmarkt' },
+  { pt: [51.0543,3.7212], straat: 'Veldstraat' },
+  { pt: [51.0521,3.7217], straat: 'Veldstraat' },
+  { pt: [51.0501,3.7222], straat: 'Kortedagsteeg' },
+  { pt: [51.0498,3.7232], straat: 'Veldstraat' },
+  { pt: [51.0501,3.7222], straat: 'Veldstraat' },
+  { pt: [51.0486,3.7224], straat: 'Nederkouter' },
+  { pt: [51.0487,3.7203], straat: 'Nederkouter' },
+  { pt: [51.0470,3.7197], straat: 'Nederkouter' },
+  { pt: [51.0487,3.7203], straat: 'Kouter' },
+  { pt: [51.0487,3.7224], straat: 'Kouter' },
+  { pt: [51.0490,3.7247], straat: 'Brabantdam' },
+  { pt: [51.0485,3.7259], straat: 'Brabantdam' },
+  { pt: [51.0491,3.7254], straat: 'Sint-Baafsplein' },
+  { pt: [51.0505,3.7257], straat: 'Sint-Baafsplein' },
+  { pt: [51.0518,3.7262], straat: 'Sint-Baafsplein' },
+  { pt: [51.0528,3.7263], straat: 'Hoogpoort' },
+  { pt: [51.0534,3.7254], straat: 'Hoogpoort' },
+  { pt: [51.0540,3.7235], straat: 'Hoogpoort' },
+  { pt: [51.0544,3.7219], straat: 'Langemunt' },
+  { pt: [51.0556,3.7230], straat: 'Langemunt' },
+  { pt: [51.0562,3.7243], straat: 'Langemunt' }
+];
+(function(){
+  var K = Math.cos(51.052 * Math.PI / 180);
+  function xy(p){ return [p[1] * 111320 * K, -p[0] * 111200]; }      // meter, x naar het oosten, y naar het zuiden
+  ROUTE.xy = ROUTE.map(function(r){ return xy(r.pt); });
+  ROUTE.m = [0];
+  for(var i = 1; i < ROUTE.length; i++){ var a = ROUTE.xy[i - 1], b = ROUTE.xy[i]; ROUTE.m.push(ROUTE.m[i - 1] + Math.hypot(b[0] - a[0], b[1] - a[1])); }
+  ROUTE.lengte = ROUTE.m[ROUTE.length - 1];
+  /* dichtste punt op de route (in meter langs de route), niet vroeger dan 'vanaf' */
+  ROUTE.projecteer = function(ll, vanaf){
+    vanaf = vanaf || 0;
+    var p = xy(ll), best = null;
+    for(var i = 1; i < ROUTE.length; i++){
+      if(ROUTE.m[i] < vanaf - .5) continue;
+      var a = ROUTE.xy[i - 1], b = ROUTE.xy[i], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.sqrt(dx * dx + dy * dy);
+      var t = l ? ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / (l * l) : 0;
+      t = Math.max(0, Math.min(1, t)); if(l) t = Math.max(t, Math.min(1, (vanaf - ROUTE.m[i - 1]) / l));
+      var q = [a[0] + dx * t, a[1] + dy * t], d = Math.hypot(p[0] - q[0], p[1] - q[1]);
+      if(!best || d < best.d - .01){
+        var ux = l ? dx / l : 0, uy = l ? dy / l : 0;
+        best = { m: ROUTE.m[i - 1] + t * l, d: d, kant: (ux * (p[1] - q[1]) - uy * (p[0] - q[0])) > 0 ? 1 : -1 };
+      }
+    }
+    return best;
+  };
+  /* plek op de route na m meter: punt, looprichting en straat */
+  ROUTE.op = function(m){
+    m = Math.max(0, Math.min(ROUTE.lengte, m));
+    var i = 1; while(i < ROUTE.length - 1 && ROUTE.m[i] < m) i++;
+    var l = ROUTE.m[i] - ROUTE.m[i - 1], t = l ? (m - ROUTE.m[i - 1]) / l : 0;
+    var a = ROUTE[i - 1].pt, b = ROUTE[i].pt, A = ROUTE.xy[i - 1], B = ROUTE.xy[i];
+    var dx = B[0] - A[0], dy = B[1] - A[1], dl = Math.hypot(dx, dy) || 1;
+    return { pt: [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t], richting: [dx / dl, dy / dl], straat: ROUTE[i - 1].straat };
+  };
+  /* elke winkel: hoeveel meter langs de route, en aan welke kant */
+  var vanaf = 0;
+  WINKELS.forEach(function(w){
+    if(w.ver) return;
+    var r = ROUTE.projecteer(w.pt, vanaf);
+    w.routeM = r.m; vanaf = r.m;
+    if(w.kant == null && r.d > 5) w.kant = r.kant;
+  });
+})();
 
 (function(){
   var NS = 'http://www.w3.org/2000/svg';
@@ -235,6 +316,7 @@ var WINKELS = [
   var LEIE_PLAN = verleng(LEIE.map(plan));
   var lijnen = STRATEN.map(function(s){ return { pt: s.plan, vrij: s.dik / 2 + 7 }; });
   lijnen.push({ pt: LEIE_PLAN, vrij: 38 });
+  lijnen.push({ pt: ROUTE.map(function(r){ return plan(r.pt); }), vrij: 8 });   // over de route staan geen huizen
   var pleinen = PLEKKEN.map(function(p){ return { c: plan(p.pt), r: p.r + 8 }; });
   function vrij(p){
     for(var i = 0; i < lijnen.length; i++){
@@ -265,8 +347,9 @@ var WINKELS = [
   });
 
   /* elke winkel krijgt het dichtstbijzijnde pand naast zijn straat */
+  var nrTeller = 0;
   WINKELS.forEach(function(w, i){
-    w.nr = i + 1;
+    if(!w.leeg) w.nr = ++nrTeller;
     if(w.ver) return;
     var p = plan(w.pt), best = null, bd = 1e9;
     gebouwen.forEach(function(g){ if(g.winkel || g.toren) return; var d = Math.hypot(g.c[0] - p[0], g.c[1] - p[1]); if(d < bd){ bd = d; best = g; } });
@@ -293,7 +376,7 @@ var WINKELS = [
   });
 
   /* ---------- de schuine blik ---------- */
-  var hoek = -0.35, KANTEL = .56, gekozen = null, zoom = 0;
+  var hoek = -0.35, KANTEL = .56, gekozen = null, zoom = 0, hier = null;
   var inStadPlan = WINKELS.filter(function(w){ return !w.ver; }).map(function(w){ return plan(w.pt); });
   var MIDDEN = [inStadPlan.reduce(function(s, p){ return s + p[0]; }, 0) / inStadPlan.length, inStadPlan.reduce(function(s, p){ return s + p[1]; }, 0) / inStadPlan.length];
   var KIJK = MIDDEN.slice();          // waar je naar kijkt (verschuift als je ergens op inzoomt)
@@ -342,9 +425,8 @@ var WINKELS = [
       el('polygon', { class: 'grond-plein', points: veelhoek(pts) }, grond);
     });
 
-    /* route langs de winkels in de stad */
-    var inStad = WINKELS.filter(function(w){ return !w.ver; });
-    el('path', { class: 'route', d: pad(inStad.map(function(w){ return plan(w.pt); })), 'stroke-width': 7 }, grond);
+    /* de route: van LUCA door de straten tot aan Primark */
+    el('path', { class: 'route', d: pad(ROUTE.map(function(r){ return plan(r.pt); })), 'stroke-width': 7 }, grond);
 
     /* pijlen naar online winkels, zoals op de grond geschilderd */
     WINKELS.forEach(function(w){
@@ -409,6 +491,11 @@ var WINKELS = [
     var volgorde = WINKELS.slice().sort(function(a, b){ return (a === gekozen) - (b === gekozen); });
     volgorde.forEach(function(w){
       var basis, top;
+      if(w.leeg){
+        /* winkel op de route waar ik niets kocht: alleen de naam */
+        var lb = proj(w.pand.c, w.pand.h), lt3 = el('text', { class: 'plek', x: lb[0], y: lb[1] - 6, 'text-anchor': 'middle', 'font-size': 12 * Math.min(1, zoom / 800) }, pinsG);
+        lt3.textContent = w.naam; return;
+      }
       if(w.ver){ basis = proj(w.planXY, 0); top = [basis[0], basis[1] - 40]; }
       else { basis = proj(w.pand.c, w.pand.h); top = [basis[0], basis[1] - 34]; }
       var g = el('g', { class: 'pin' + (w === gekozen ? ' aan' : ''), tabindex: 0, role: 'button', 'aria-label': w.nr + '. ' + w.naam + ', ' + w.adres }, pinsG);
@@ -433,6 +520,19 @@ var WINKELS = [
       g.addEventListener('click', function(e){ e.stopPropagation(); kies(w, true); });
       g.addEventListener('keydown', function(e){ if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); kies(w, true); } });
     });
+
+    /* start: LUCA */
+    var sf = Math.min(1, zoom / 900), sq = proj(plan(ROUTE[0].pt), 0);
+    el('circle', { cx: sq[0], cy: sq[1], r: 9 * sf, fill: '#000' }, pinsG);
+    var st = el('text', { class: 'plek', x: sq[0] + 14 * sf, y: sq[1] + 26 * sf, 'text-anchor': 'middle', 'font-size': 16 * sf }, pinsG); st.textContent = 'start · LUCA';
+
+    /* waar je uit de straat kwam */
+    if(hier){
+      var hq = proj(hier, 0);
+      el('circle', { cx: hq[0], cy: hq[1], r: 16 * sf, fill: 'none', stroke: '#000', 'stroke-width': 1.5 * sf, 'stroke-dasharray': (4 * sf) + ' ' + (3 * sf) }, pinsG);
+      el('circle', { cx: hq[0], cy: hq[1], r: 7 * sf, fill: '#000', stroke: '#e2e2e2', 'stroke-width': 2 * sf }, pinsG);
+      var ht = el('text', { class: 'plek', x: hq[0], y: hq[1] + 34 * sf, 'text-anchor': 'middle', 'font-size': 14 * sf }, pinsG); ht.textContent = 'jij bent hier';
+    }
   }
 
   function kies(w, scroll){
@@ -446,6 +546,7 @@ var WINKELS = [
   var totaal = 0, stuks = 0;
   function kop(t){ var h = document.createElement('h3'); h.textContent = t; lijst.appendChild(h); }
   WINKELS.forEach(function(w, i){
+    if(w.leeg) return;
     if(i === 0) kop('In de stad');
     if(w.ver && !WINKELS[i - 1].ver) kop('Online');
     var som = w.kleren.reduce(function(s, k){ return s + k.prijs; }, 0); totaal += som; stuks += w.kleren.length;
@@ -461,7 +562,7 @@ var WINKELS = [
     items[w.nr] = b;
   });
   document.getElementById('totaal').textContent = euro(totaal);
-  document.getElementById('aantal').textContent = stuks + ' stukken uit ' + WINKELS.length + ' winkels';
+  document.getElementById('aantal').textContent = stuks + ' stukken uit ' + WINKELS.filter(function(w){ return !w.leeg; }).length + ' winkels';
 
   /* ---------- draaien (slepen), zoomen (scrollen of knijpen) ---------- */
   var wacht = false, vingers = {}, sleep = null, knijp = null, gedoken = false;
@@ -483,16 +584,25 @@ var WINKELS = [
   /* zo dichtbij dat je de straat in stapt */
   function duik(){
     gedoken = true;
-    var best = null, bd = 1e9;
+    /* waar kijk je naar: een winkel vlakbij, anders het dichtste punt van de route */
+    var best = null, bd = 60;
     WINKELS.forEach(function(w){ if(w.ver) return; var p = plan(w.pt), d = Math.hypot(p[0] - KIJK[0], p[1] - KIJK[1]); if(d < bd){ bd = d; best = w; } });
+    var ll = [midLat - KIJK[1] / M_LAT, midLon + KIJK[0] / M_LON];
+    var info = { winkel: best, routeM: ROUTE.projecteer(ll, 0).m };
     kaart.classList.add('duik');
     setTimeout(function(){
-      if(window.openWandel) window.openWandel(best);
+      if(window.openWandel) window.openWandel(info);
       kaart.classList.remove('duik');
     }, 480);
   }
-  window.kaartNaar = function(w){
-    zoom = 330; KIJK = plan(w.pt); gedoken = false; teken();
+  /* terug uit de straat: de kaart staat op dezelfde plek, gedraaid zoals je liep */
+  window.kaartNaar = function(info){
+    zoom = 330; KIJK = plan(info.pt); hier = KIJK.slice();
+    if(info.richting) hoek = -Math.PI / 2 - Math.atan2(info.richting[1], info.richting[0]);
+    gekozen = info.winkel || null;
+    Object.keys(items).forEach(function(k){ items[k].classList.toggle('aan', !!gekozen && gekozen.nr == k); });
+    if(gekozen && items[gekozen.nr]) items[gekozen.nr].scrollIntoView({ block: 'nearest' });
+    gedoken = false; teken();
   };
 
   kaart.addEventListener('pointerdown', function(e){
@@ -665,15 +775,41 @@ var WINKELS = [
     return 6371000 * 2 * Math.atan2(Math.sqrt(x), Math.sqrt(1 - x));
   }
   var stad = WINKELS.filter(function(w){ return !w.ver; }), online = WINKELS.filter(function(w){ return w.ver; });
-  var d = 25, vorige = null;
+  /* De kijker staat 640px (de perspective van .podium) vóór het vlak van 'pos', dus ruim 10 meter erachter.
+     'Waar ik ben' leggen we IK meter achter pos: daar loop je echt. */
+  var OOGAFSTAND = 640 / M, IK = 5, START = 12;
+  /* routemeter -> wandelmeter: echte afstanden, maar elke winkel krijgt minstens 22 m (zijn gevel is 18 m) */
+  /* stukken zonder winkels (van LUCA naar de Veldstraat, de terugweg langs de Hoogpoort) wandel je sneller */
+  var VOL = { 'Veldstraat': 1, 'Langemunt': 1, 'Korenmarkt': 1 }, kortM = [0];
+  for(var ri = 1; ri < ROUTE.length; ri++) kortM.push(kortM[ri - 1] + (ROUTE.m[ri] - ROUTE.m[ri - 1]) * (VOL[ROUTE[ri - 1].straat] ? 1 : .35));
+  function kort(m){
+    var i = 1; while(i < ROUTE.length - 1 && ROUTE.m[i] < m) i++;
+    return kortM[i - 1] + (m - ROUTE.m[i - 1]) * (VOL[ROUTE[i - 1].straat] ? 1 : .35);
+  }
+  var ankers = [], schuif = 0, vorigeZ = -1e9;
+  ROUTE.m.map(function(m){ return { m: m }; }).concat(stad.map(function(w){ return { m: w.routeM, w: w }; }))
+    .sort(function(a, b){ return a.m - b.m || (a.w ? 1 : 0) - (b.w ? 1 : 0); })
+    .forEach(function(o){
+      var z = START + kort(o.m) + schuif;
+      if(o.w){ if(z - vorigeZ < 22){ schuif += 22 - (z - vorigeZ); z = vorigeZ + 22; } o.w.afstand = z; vorigeZ = z; }
+      ankers.push([o.m, z]);
+    });
+  function lijnOp(x, i, j){
+    var A = ankers;
+    if(x <= A[0][i]) return A[0][j] + (x - A[0][i]);
+    for(var k = 1; k < A.length; k++) if(x <= A[k][i]){
+      var a = A[k - 1], b = A[k], dx = b[i] - a[i];
+      return dx > 1e-6 ? a[j] + (b[j] - a[j]) * (x - a[i]) / dx : a[j];
+    }
+    var L = A[A.length - 1]; return L[j] + (x - L[i]);
+  }
+  function wandelVan(m){ return lijnOp(m, 0, 1); }                       // routemeter -> wandelmeter
+  function routeVan(z){ return Math.max(0, Math.min(ROUTE.lengte, lijnOp(z, 1, 0))); }   // wandelmeter -> routemeter
   stad.forEach(function(w){
-    if(vorige) d += Math.max(22, meter(vorige.pt, w.pt));
-    w.afstand = d; vorige = w;
-    var nr = parseInt((w.adres.match(/\d+/) || ['0'])[0], 10);
-    w.kant = nr % 2 === 0 ? 1 : -1;                  // even rechts, oneven links
-    w.straat = w.adres.replace(/\s*\d.*$/, '');
+    if(w.kant == null){ var nr = parseInt((w.adres.match(/\d+/) || ['0'])[0], 10); w.kant = nr % 2 === 0 ? 1 : -1; }   // even rechts, oneven links
+    w.straat = ROUTE.op(w.routeM).straat;
   });
-  var LENGTE = d + 70;
+  var LENGTE = wandelVan(ROUTE.lengte) + 30;
 
   /* ---------- de stad bouwen ---------- */
   var dingen = [];   // { el, z }
@@ -711,7 +847,7 @@ var WINKELS = [
     var mijn = w.kleren.map(function(k){ return k.n; });
     function stuk(i){ return i < mijn.length ? mijn[i] : ALLES[Math.floor(toeval() * ALLES.length)]; }
     function label(){ return ''; }
-    var stijl = w.tweedehands ? 'hoezen' : STIJLEN[w.nr % STIJLEN.length], html = '';
+    var stijl = w.tweedehands ? 'hoezen' : STIJLEN[(w.nr || 2) % STIJLEN.length], html = '';
     var spots = '<div class="spots">'; for(var s = 0; s < 5; s++) spots += '<i style="left:' + (8 + s * 20) + '%"></i>'; spots += '</div>';
     var plek = w.adres || 'Gent';
 
@@ -765,9 +901,9 @@ var WINKELS = [
   function winkel(w){ winkelGevel(w, w.kant, w.afstand - 9, 18); }
 
   /* in de winkelstraten hangt tussen mijn winkels nog veel meer: de verleiding */
-  var ANDERE = ['Stradivarius','Jack & Jones','Vero Moda','Rituals','Sissy Boy','Only','JD Sports','Lola & Liza','Esprit','Snipes','Veritas','Hunkemöller','Zeb','Torfs','Bristol'];
+  var ANDERE = ['Jack & Jones','Vero Moda','Rituals','Sissy Boy','Only','JD Sports','Lola & Liza','Esprit','Snipes','Veritas','Hunkemöller','Zeb','Torfs','Bristol'];
   var WINKELSTRAAT = { 'Veldstraat': 1, 'Langemunt': 1 };
-  function straatOp(z){ for(var i = 0; i < stad.length; i++) if(stad[i].afstand + 9 >= z) return stad[i].straat; return ''; }
+  function straatOp(z){ return ROUTE.op(routeVan(z)).straat; }
   var andereNr = 0;
 
   function straatbord(naam, z, kant, sub){
@@ -780,7 +916,8 @@ var WINKELS = [
   /* beide kanten vullen: winkels op hun plek, huizen ertussen */
   [-1, 1].forEach(function(kant){
     var bezet = stad.filter(function(w){ return w.kant === kant; }).map(function(w){ return [w.afstand - 9, w.afstand + 9]; });
-    var z = 0;
+    if(kant < 0) bezet.push([-16, 12]);              // links: LUCA, waar je vertrekt
+    var z = -16;                                      // ook achter je staat al straat
     while(z < LENGTE){
       var vrij = bezet.filter(function(b){ return b[1] > z; }).sort(function(a, b){ return a[0] - b[0]; })[0];
       var tot = vrij ? vrij[0] : LENGTE;
@@ -796,10 +933,18 @@ var WINKELS = [
     }
   });
   stad.forEach(winkel);
+  /* de start: LUCA School of Arts op het Alexianenplein */
+  var luca = document.createElement('div'); luca.className = 'winkelgevel';
+  luca.innerHTML = '<div class="boven"></div><div class="bord">LUCA School of Arts</div><div class="raam"><div class="binnen">' +
+    '<div class="glas groot">hier begin ik<small style="font-style:normal;color:var(--zwart)">Alexianenplein, Gent</small></div></div></div>' +
+    '<div class="ingang">uit</div><div class="plint"></div>';
+  zet(luca, -1, -16, 28, 1900, .5);
   /* straatnamen waar de straat verandert */
   var huidigeStraat = '';
-  stad.forEach(function(w){
-    if(w.straat !== huidigeStraat){ straatbord(w.straat, Math.max(6, w.afstand - 26), -w.kant, huidigeStraat ? 'bocht · uit de ' + huidigeStraat : 'start'); huidigeStraat = w.straat; }
+  ROUTE.forEach(function(r, i){
+    if(i === ROUTE.length - 1 || r.straat === huidigeStraat) return;
+    straatbord(r.straat, Math.max(4, wandelVan(ROUTE.m[i]) + 3), i % 2 ? -1 : 1, huidigeStraat ? 'bocht · uit de ' + huidigeStraat : 'start · LUCA School of Arts');
+    huidigeStraat = r.straat;
   });
 
   /* op het einde: thuis, met de pakjes van ver */
@@ -827,10 +972,11 @@ var WINKELS = [
     wereld.style.transform = 'translateZ(' + (pos * M) + 'px)';
     vloer.style.transform = 'translate3d(0,' + OOG + 'px,' + (-(pos * M)) + 'px) rotateX(90deg)';
     lucht.style.transform = 'translate3d(0,0,' + (-(pos * M) - 5200) + 'px)';
-    /* alleen wat dichtbij is, tonen */
+    /* alleen wat in beeld kan zijn, tonen: een gevel blijft staan tot hij helemaal achter de kijker is
+       (de kijker staat OOGAFSTAND meter achter pos, dus niet bij pos al weghalen) */
     for(var i = 0; i < dingen.length; i++){
       var t = dingen[i], a0 = (t.z0 != null ? t.z0 : t.z) - pos, a1 = (t.z1 != null ? t.z1 : t.z) - pos;
-      t.el.style.display = (a1 > -.5 && a0 < 170) ? '' : 'none';
+      t.el.style.display = (a1 > -OOGAFSTAND - 2 && a0 < 170) ? '' : 'none';
     }
     mini();
     if(Math.abs(doel - pos) > .02) requestAnimationFrame(teken); else bezig = false;
@@ -878,31 +1024,25 @@ var WINKELS = [
 
   /* ---------- minikaart: waar ben je ---------- */
   var miniSvg = document.getElementById('wMini'), NS = 'http://www.w3.org/2000/svg';
-  var xs = stad.map(function(w){ return w.pt[1]; }), ys = stad.map(function(w){ return w.pt[0]; });
+  var xs = ROUTE.map(function(r){ return r.pt[1]; }), ys = ROUTE.map(function(r){ return r.pt[0]; });
   var x0 = Math.min.apply(0, xs), x1 = Math.max.apply(0, xs), y0 = Math.min.apply(0, ys), y1 = Math.max.apply(0, ys);
   var sx = Math.cos(51.05 * Math.PI / 180);
   function mp(p){ var w = (x1 - x0) * sx, h = (y1 - y0), s = 140 / Math.max(w, h);
     return [15 + ((p[1] - x0) * sx * s) + (140 - w * s) / 2, 15 + ((y1 - p[0]) * s) + (140 - h * s) / 2]; }
   miniSvg.setAttribute('viewBox', '0 0 170 170');
   var lijn = document.createElementNS(NS, 'polyline');
-  lijn.setAttribute('points', stad.map(function(w){ return mp(w.pt).join(','); }).join(' '));
+  lijn.setAttribute('points', ROUTE.map(function(r){ return mp(r.pt).join(','); }).join(' '));
   lijn.setAttribute('fill', 'none'); lijn.setAttribute('stroke', '#d37868'); lijn.setAttribute('stroke-width', '3'); miniSvg.appendChild(lijn);
   stad.forEach(function(w){ var c = document.createElementNS(NS, 'circle'), q = mp(w.pt); c.setAttribute('cx', q[0]); c.setAttribute('cy', q[1]); c.setAttribute('r', 2.6); miniSvg.appendChild(c); });
   var ik = document.createElementNS(NS, 'circle'); ik.setAttribute('r', 6); ik.setAttribute('fill', '#000'); ik.setAttribute('stroke', '#e2e2e2'); ik.setAttribute('stroke-width', 2); miniSvg.appendChild(ik);
   function mini(){
-    var p = stad[0].pt;
-    for(var i = 1; i < stad.length; i++){
-      var a = stad[i - 1], b = stad[i];
-      if(pos <= b.afstand){ var t = Math.max(0, (pos - a.afstand) / (b.afstand - a.afstand)); p = [a.pt[0] + (b.pt[0] - a.pt[0]) * t, a.pt[1] + (b.pt[1] - a.pt[1]) * t]; break; }
-      p = b.pt;
-    }
-    var q = mp(p); ik.setAttribute('cx', q[0]); ik.setAttribute('cy', q[1]);
+    var q = mp(ROUTE.op(routeVan(Math.max(0, pos - IK))).pt); ik.setAttribute('cx', q[0]); ik.setAttribute('cy', q[1]);
   }
 
   /* ---------- wat ik er kocht ---------- */
   var gekocht = document.getElementById('wGekocht');
   function toonGekocht(w){
-    if(w.andere){
+    if(w.andere || w.leeg){
       gekocht.innerHTML = '<h3>' + w.naam + '</h3><p>hier kocht ik niets · nog niet</p><button type="button">verder wandelen</button>';
       gekocht.querySelector('button').addEventListener('click', function(){ gekocht.classList.remove('open'); });
       gekocht.classList.add('open'); return;
@@ -920,17 +1060,22 @@ var WINKELS = [
   /* naar een plek springen (meter) */
   window.wandelNaar = function(m){ doel = m; if(!bezig){ bezig = true; requestAnimationFrame(teken); } };
   window.wandelWinkels = stad;
-  window.openWandel = function(w){
+  /* vanuit de kaart: voor de winkel waar je op inzoomde, of op het dichtste punt van de route */
+  window.openWandel = function(info){
     open();
-    if(w && w.afstand != null){ doel = pos = Math.max(0, w.afstand - 16); }
+    var plek = null;
+    if(info && info.winkel && info.winkel.afstand != null) plek = info.winkel.afstand - 12;
+    else if(info && info.routeM != null) plek = wandelVan(info.routeM);
+    if(plek != null){ doel = pos = Math.max(0, plek + IK); }
   };
   function open(){ scherm.classList.add('open'); doel = pos = 0; bezig = true; requestAnimationFrame(teken); }
   function sluit(){
     scherm.classList.remove('open'); gekocht.classList.remove('open');
-    /* terug op de kaart, ingezoomd waar je was */
-    var best = stad[0], bd = 1e9;
-    stad.forEach(function(w){ var a = Math.abs(w.afstand - pos); if(a < bd){ bd = a; best = w; } });
-    if(window.kaartNaar) window.kaartNaar(best);
+    /* terug op de kaart, precies waar je was: de winkel waar je voor staat of naartoe loopt */
+    var plek = Math.max(0, pos - IK), best = stad[stad.length - 1];
+    for(var i = 0; i < stad.length; i++) if(stad[i].afstand + 9 >= plek){ best = stad[i]; break; }
+    var r = ROUTE.op(routeVan(plek));
+    if(window.kaartNaar) window.kaartNaar({ pt: r.pt, richting: r.richting, winkel: best });
   }
   document.getElementById('wTerug').addEventListener('click', sluit);
 })();
