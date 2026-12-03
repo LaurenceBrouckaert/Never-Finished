@@ -37,7 +37,7 @@
   .pak{transform-box:fill-box;transform-origin:50% 100%;cursor:pointer}
   .pak.weg{display:none}
   .pak:hover .voor{filter:brightness(1.08)}
-  #deurdicht{transform-box:fill-box;transform-origin:100% 50%;transition:transform 1.4s cubic-bezier(.6,0,.3,1),opacity 1.4s}
+  #deurdicht{transform-box:fill-box;transform-origin:0% 50%;transition:transform 1.4s cubic-bezier(.6,0,.3,1),opacity 1.4s}
   #deurdicht.open{transform:scaleX(.05);opacity:.4}
   #vrouw,#koerier{transition:opacity .6s}
   #vrouw.uit,#koerier.uit{opacity:0}
@@ -91,9 +91,13 @@
   </defs>
 
   <image href="deur.webp" x="0" y="0" width="2354" height="1500"/>
+  <!-- waar het smalle raam was, lopen de tegels door -->
+  <image href="tegels.webp" x="1038" y="205" width="166" height="781" preserveAspectRatio="none"/>
+  <!-- achter de deur: de gang (enkel te zien als de deur open is) -->
+  <image href="binnen.webp" x="745" y="228" width="273" height="731" preserveAspectRatio="none"/>
 
-  <!-- zij, in de deuropening (enkel zaterdagochtend) -->
-  <g id="vrouw" class="uit" transform="translate(1037 356)">
+  <!-- zij, in de deur (enkel zaterdagochtend) -->
+  <g id="vrouw" class="uit" transform="translate(807 354)">
     <!-- lang haar -->
     <path d="M44 56 C40 6 110 6 106 56 L114 168 C96 178 54 178 36 168 Z"/>
     <ellipse cx="75" cy="56" rx="26" ry="32"/>
@@ -117,9 +121,9 @@
     </g>
   </g>
 
-  <!-- de deur zelf: dicht van maandag tot zaterdag 9u -->
+  <!-- de deur zelf: dicht van maandag tot zaterdag 9u, scharnier links -->
   <g id="deurdicht">
-    <image href="deur-dicht.webp" x="1016" y="226" width="176" height="738" preserveAspectRatio="none"/>
+    <image href="deurblad.webp" x="745" y="228" width="273" height="731" preserveAspectRatio="none"/>
   </g>
 
   <g id="pakken"></g>
@@ -203,7 +207,7 @@ function kies(l){ return l[Math.floor(rnd()*l.length)]; }
 /* =========================================================
    WAAR DE DOZEN KOMEN (coördinaten in de foto, 2354 × 1500)
    ========================================================= */
-var DEURX = 1112;   // midden van de deuropening
+var DEURX = 882;    // midden van de deur
 var STAPELS = [
   /* tegen de muur */
   {r:0,x:235,w:165,y:985,s:1,max:560},  {r:0,x:410,w:170,y:985,s:1,max:600},  {r:0,x:590,w:165,y:985,s:1,max:620},
