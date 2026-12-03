@@ -76,11 +76,11 @@
 </head>
 <body>
 
-<svg id="scene" viewBox="0 0 2354 1500" preserveAspectRatio="xMidYMid slice" role="img"
+<svg id="scene" viewBox="0 0 2564 1632" preserveAspectRatio="xMidYMid slice" role="img"
      aria-label="Een voordeur met pakketjes ervoor. Hoeveel er staan, hangt af van de dag en het uur.">
   <defs>
     <filter id="vaag" x="-50%" y="-200%" width="200%" height="500%"><feGaussianBlur stdDeviation="7"/></filter>
-    <radialGradient id="gloed" cx="1350" cy="394" r="560" gradientUnits="userSpaceOnUse">
+    <radialGradient id="gloed" cx="1470" cy="430" r="610" gradientUnits="userSpaceOnUse">
       <stop offset="0" stop-color="#ffcf7a" stop-opacity=".95"/>
       <stop offset=".25" stop-color="#ff9a4a" stop-opacity=".45"/>
       <stop offset="1" stop-color="#000" stop-opacity="0"/>
@@ -90,11 +90,11 @@
     </linearGradient>
   </defs>
 
-  <image href="deur.webp" x="0" y="0" width="2354" height="1500"/>
-  <!-- waar het smalle raam was, lopen de tegels door -->
-  <image href="tegels.webp" x="1038" y="205" width="166" height="781" preserveAspectRatio="none"/>
+  <image href="deur.webp" x="0" y="0" width="2564" height="1632"/>
   <!-- achter de deur: de gang (enkel te zien als de deur open is) -->
-  <image href="binnen.webp" x="745" y="228" width="273" height="731" preserveAspectRatio="none"/>
+  <image href="binnen.webp" x="813" y="249" width="300" height="794" preserveAspectRatio="none"/>
+  <!-- alles hieronder (dozen, mensen) staat in de maten van de eerste foto; deze schaal zet het juist op de nieuwe -->
+  <g transform="matrix(1.095 0 0 1.095 -9.8 -8.6)">
 
   <!-- zij, in de deur (enkel zaterdagochtend) -->
   <g id="vrouw" class="uit" transform="translate(807 354)">
@@ -121,10 +121,13 @@
     </g>
   </g>
 
+  </g>
   <!-- de deur zelf: dicht van maandag tot zaterdag 9u, scharnier links -->
   <g id="deurdicht">
-    <image href="deurblad.webp" x="745" y="228" width="273" height="731" preserveAspectRatio="none"/>
+    <image href="deurblad.webp" x="813" y="249" width="300" height="794" preserveAspectRatio="none"/>
   </g>
+
+  <g transform="matrix(1.095 0 0 1.095 -9.8 -8.6)">
 
   <g id="pakken"></g>
 
@@ -146,9 +149,11 @@
     <path d="M110 582 L76 582 L74 602 L120 602 Z"/>
   </g>
 
+  </g>
+
   <!-- licht: de nacht valt over alles, behalve de lamp -->
-  <rect id="nacht" x="0" y="0" width="2354" height="1500" fill="#1b2340" opacity="0"/>
-  <rect id="lamp" x="0" y="0" width="2354" height="1500" fill="url(#gloed)" opacity="0"/>
+  <rect id="nacht" x="0" y="0" width="2564" height="1632" fill="#1b2340" opacity="0"/>
+  <rect id="lamp" x="0" y="0" width="2564" height="1632" fill="url(#gloed)" opacity="0"/>
 </svg>
 
 <section class="teller" aria-live="polite">
@@ -205,7 +210,7 @@ var rnd = reeks(3530);
 function kies(l){ return l[Math.floor(rnd()*l.length)]; }
 
 /* =========================================================
-   WAAR DE DOZEN KOMEN (coördinaten in de foto, 2354 × 1500)
+   WAAR DE DOZEN KOMEN (coördinaten in de eerste foto, 2354 × 1500)
    ========================================================= */
 var DEURX = 882;    // midden van de deur
 var STAPELS = [
