@@ -47,12 +47,6 @@
   #nacht{mix-blend-mode:multiply}
   #lamp{mix-blend-mode:screen}
 
-  /* ---------- TITEL ---------- */
-  .titel{position:fixed;left:18px;top:16px;z-index:5;pointer-events:none;background:var(--grijs);border:1px solid var(--zwart);padding:12px 14px 12px}
-  .titel small{display:block;font-size:10px;letter-spacing:.1em;text-transform:uppercase}
-  .titel b{display:block;font-family:var(--serif);font-weight:400;font-size:clamp(28px,2.8vw,46px);line-height:.95;margin-top:.25em}
-  .titel b em{color:var(--roze)}
-
   /* ---------- DE TELLER ---------- */
   .teller{position:fixed;left:18px;bottom:16px;z-index:5;width:min(330px,calc(100vw - 36px));border:1px solid var(--zwart)}
   .teller .samen{background:var(--groen);padding:14px 16px 16px}
@@ -61,11 +55,6 @@
             font-variant-numeric:lining-nums tabular-nums;letter-spacing:-.01em;transition:color .4s}
   .teller b.stijgt{color:var(--roze)}
   .teller .aantal{display:block;font-family:var(--serif);font-size:18px;line-height:1.15;margin-top:.45em}
-  .teller .moment{background:var(--grijs);border-top:1px solid var(--zwart);padding:9px 16px 10px;font-size:12px;line-height:1.35}
-  .teller .moment span{display:block}
-  .teller .moment .wanneer{font-size:10px;letter-spacing:.1em;text-transform:uppercase}
-  .teller .moment .laatst:empty{display:none}
-  .hint{position:fixed;right:18px;bottom:16px;z-index:5;font-size:11px;letter-spacing:.06em;pointer-events:none;background:var(--grijs);padding:4px 8px;border:1px solid var(--zwart);max-width:calc(100vw - 390px)}
 
   /* een pakje aanraken: wat zit erin */
   .kaartje{position:fixed;z-index:9;pointer-events:none;background:var(--grijs);border:1px solid var(--zwart);padding:8px 11px 9px;
@@ -77,12 +66,9 @@
 
   /* telefoon */
   @media (max-aspect-ratio:1/1){
-    .titel{left:10px;top:10px;padding:8px 10px}
-    .titel b{font-size:24px}
     .teller{left:10px;bottom:10px;width:calc(100vw - 20px)}
     .teller b{font-size:44px}
-    .hint{left:10px;right:auto;bottom:auto;top:84px;max-width:calc(100vw - 20px)}
-  }
+    }
   @media (prefers-reduced-motion:reduce){
     #deurdicht,#vrouw,#koerier,#nacht,#lamp{transition:none}
   }
@@ -163,21 +149,13 @@
   <rect id="lamp" x="0" y="0" width="2354" height="1500" fill="url(#gloed)" opacity="0"/>
 </svg>
 
-<div class="titel"><small>Koopverbod · Editie 7</small><b>Aan de <em>deur</em></b></div>
-
 <section class="teller" aria-live="polite">
   <div class="samen">
     <small id="label">Uitgegeven sinds maandag</small>
     <b id="bedrag">€&nbsp;0,00</b>
     <span class="aantal" id="aantal"></span>
   </div>
-  <div class="moment">
-    <span class="wanneer" id="wanneer"></span>
-    <span class="laatst" id="laatst"></span>
-  </div>
 </section>
-
-<p class="hint">Maandag om 13u belt de eerste bezorger. Zaterdag om 9u gaat de deur open.</p>
 
 <div class="kaartje" id="kaartje"><small></small><span></span><em></em></div>
 
@@ -494,7 +472,6 @@ function tik() {
   doelBedrag = uitgegeven(t);
   if (doelBedrag > vorigDoel + .5 && !eerste) { bedragEl.classList.add('stijgt'); clearTimeout(tik.k); tik.k = setTimeout(function () { bedragEl.classList.remove('stijgt'); }, 1800); }
   var dag = Math.floor(t / DAG);
-  $('wanneer').textContent = DAGEN[dag] + ' · ' + hhmm(t);
   var label, zin;
   if (t >= DICHT) {
     label = 'Uitgegeven deze week';
@@ -508,13 +485,6 @@ function tik() {
   }
   $('label').textContent = label;
   $('aantal').textContent = zin;
-  var laatste = null;
-  for (var k = LEVERINGEN.length - 1; k >= 0; k--) { var l = LEVERINGEN[k]; if (l[0] * DAG + l[1] * 60 <= t) { laatste = k; break; } }
-  if (laatste !== null && t < DICHT) {
-    var L = LEVERINGEN[laatste], wie = {};
-    PAKKEN.forEach(function (p) { if (p.levering === laatste) wie[p.winkel] = 1; });
-    $('laatst').textContent = 'Laatste bezorging ' + DAGEN[L[0]] + ' ' + hhmm(L[1] * 60) + ': ' + L[2] + ' × ' + Object.keys(wie).join(', ');
-  } else $('laatst').textContent = '';
 
   eerste = false;
 }
