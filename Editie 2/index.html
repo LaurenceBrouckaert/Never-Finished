@@ -141,7 +141,10 @@ const ITEMS=[
    Je kan een prijs ook aanpassen door in het rek op het bedrag te tikken. */
 // 0 gestreepte V-trui, 1 paarse V-hals trui, 2 sweater met kikker, 3 roze windjack, 4 Bolivia-longsleeve,
 // 5 rokje met veren, 6 grijze plooitop, 7 witte blouse, 8 wit hemd, 9 grijze sweater
-const PRICES=[14,35.95,8,49.99,6,115,89,69,59,25];
+const PRICES=[14,35.95,8,49.99,6,115,89,69,59,25,
+  39.95,29.99,45,22.95,55,32,19.99,27.95,12,39,
+  24.99,17.95,65,49.95,29,79,35,42.5,15.99,59.95,
+  22,34.95,27];   // 10 t/m 32 zijn fictieve prijzen
 while(PRICES.length<ITEMS.length)PRICES.push(null);
 try{const s=JSON.parse(localStorage.getItem('kast-prijzen')||'null');if(Array.isArray(s))s.forEach((v,i)=>{if(v!==null&&v!==undefined&&i<PRICES.length)PRICES[i]=v;});}catch(e){}
 const eur=v=>new Intl.NumberFormat('nl-BE',{style:'currency',currency:'EUR',minimumFractionDigits:v%1?2:0}).format(v);
