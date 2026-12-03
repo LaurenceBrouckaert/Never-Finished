@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>Koopverbod · Editie 7</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<!-- Bodoni Moda is enkel een reserve voor toestellen zonder Bodoni 72 (Windows/Android) -->
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400;1,6..96,400&display=swap" rel="stylesheet">
+<!--
+  EDITIE 7 · VERANDERING
+  De regel: wat er aan de deur staat, hangt af van wanneer je kijkt.
+  Maandag 00:00 staat er niets. Om 13:00 belt de eerste bezorger met 2 pakketjes.
+  Elke dag komen er meer, tot de deur vrijdagavond vol staat.
+  Zaterdag om 9:00 gaat de deur open en haalt zij alles binnen. Zondag is de deur leeg.
+
+  Testen (je kunt niet wachten tot zaterdag):
+    ?dag=vr&uur=21        vrijdagavond
+    ?dag=za&uur=8:59      kijk hoe de deur opengaat (de tijd loopt vanaf daar gewoon verder)
+    ?dag=ma&uur=12:58     de eerste bezorger
+    ?afspelen             de hele week in anderhalve minuut
+-->
+<style>
+  :root{
+    /* enkel deze vier kleuren */
+    --groen:#c6ddc6; --grijs:#e2e2e2; --zwart:#000000; --roze:#d37868;
+    --serif:"Bodoni 72","Bodoni 72 Book","Bodoni Moda","Didot",serif;
+    --sans:"Helvetica Neue",Helvetica,Arial,sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;overflow:hidden;background:var(--zwart);color:var(--zwart);font-family:var(--sans);-webkit-font-smoothing:antialiased}
+
+  /* ---------- DE DEUR ---------- */
+  #scene{position:fixed;inset:0;width:100%;height:100%;display:block}
+  .pak{transform-box:fill-box;transform-origin:50% 100%;cursor:pointer}
+  .pak.weg{display:none}
+  .pak:hover .voor{filter:brightness(1.08)}
+  #deurdicht{transform-box:fill-box;transform-origin:100% 50%;transition:transform 1.4s cubic-bezier(.6,0,.3,1),opacity 1.4s}
+  #deurdicht.open{transform:scaleX(.05);opacity:.4}
+  #vrouw,#koerier{transition:opacity .6s}
+  #vrouw.uit,#koerier.uit{opacity:0}
+  #vrouw .handen{opacity:0;transition:opacity .25s}
+  #vrouw.draagt .handen{opacity:1}
+  #nacht,#lamp{pointer-events:none;transition:opacity 2s}
+  #nacht{mix-blend-mode:multiply}
+  #lamp{mix-blend-mode:screen}
+
+  /* ---------- TITEL ---------- */
+  .titel{position:fixed;left:18px;top:16px;z-index:5;pointer-events:none;background:var(--grijs);border:1px solid var(--zwart);padding:12px 14px 12px}
+  .titel small{display:block;font-size:10px;letter-spacing:.1em;text-transform:uppercase}
+  .titel b{display:block;font-family:var(--serif);font-weight:400;font-size:clamp(28px,2.8vw,46px);line-height:.95;margin-top:.25em}
+  .titel b em{color:var(--roze)}
+
+  /* ---------- DE TELLER ---------- */
+  .teller{position:fixed;left:18px;bottom:16px;z-index:5;width:min(330px,calc(100vw - 36px));border:1px solid var(--zwart)}
+  .teller .samen{background:var(--groen);padding:14px 16px 16px}
+  .teller small{display:block;font-size:11px;letter-spacing:.08em;text-transform:uppercase}
+  .teller b{display:block;font-family:var(--serif);font-weight:400;font-size:clamp(40px,4.4vw,64px);line-height:1;margin-top:.2em;
+            font-variant-numeric:lining-nums tabular-nums;letter-spacing:-.01em;transition:color .4s}
+  .teller b.stijgt{color:var(--roze)}
+  .teller .aantal{display:block;font-family:var(--serif);font-size:18px;line-height:1.15;margin-top:.45em}
+  .teller .moment{background:var(--grijs);border-top:1px solid var(--zwart);padding:9px 16px 10px;font-size:12px;line-height:1.35}
+  .teller .moment span{display:block}
+  .teller .moment .wanneer{font-size:10px;letter-spacing:.1em;text-transform:uppercase}
+  .teller .moment .laatst:empty{display:none}
+  .hint{position:fixed;right:18px;bottom:16px;z-index:5;font-size:11px;letter-spacing:.06em;pointer-events:none;background:var(--grijs);padding:4px 8px;border:1px solid var(--zwart);max-width:calc(100vw - 390px)}
+
+  /* een pakje aanraken: wat zit erin */
+  .kaartje{position:fixed;z-index:9;pointer-events:none;background:var(--grijs);border:1px solid var(--zwart);padding:8px 11px 9px;
+           opacity:0;transform:translateY(4px);transition:opacity .15s,transform .15s;min-width:150px}
+  .kaartje.aan{opacity:1;transform:none}
+  .kaartje small{display:block;font-size:10px;letter-spacing:.1em;text-transform:uppercase}
+  .kaartje span{display:block;font-family:var(--serif);font-size:18px;line-height:1.1;margin-top:.2em}
+  .kaartje em{display:block;font-style:normal;font-size:12px;margin-top:.3em}
+
+  /* telefoon */
+  @media (max-aspect-ratio:1/1){
+    .titel{left:10px;top:10px;padding:8px 10px}
+    .titel b{font-size:24px}
+    .teller{left:10px;bottom:10px;width:calc(100vw - 20px)}
+    .teller b{font-size:44px}
+    .hint{left:10px;right:auto;bottom:auto;top:84px;max-width:calc(100vw - 20px)}
+  }
+  @media (prefers-reduced-motion:reduce){
+    #deurdicht,#vrouw,#koerier,#nacht,#lamp{transition:none}
+  }
+</style>
+</head>
+<body>
+
+<svg id="scene" viewBox="0 0 2354 1500" preserveAspectRatio="xMidYMid slice" role="img"
+     aria-label="Een voordeur met pakketjes ervoor. Hoeveel er staan, hangt af van de dag en het uur.">
+  <defs>
+    <filter id="vaag" x="-50%" y="-200%" width="200%" height="500%"><feGaussianBlur stdDeviation="7"/></filter>
+    <radialGradient id="gloed" cx="1350" cy="394" r="560" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ffcf7a" stop-opacity=".95"/>
+      <stop offset=".25" stop-color="#ff9a4a" stop-opacity=".45"/>
+      <stop offset="1" stop-color="#000" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="deurschaduw" x1="0" x2="1" y1="0" y2="0">
+      <stop offset="0" stop-color="#000" stop-opacity=".28"/><stop offset=".06" stop-color="#000" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+
+  <image href="deur.webp" x="0" y="0" width="2354" height="1500"/>
+
+  <!-- zij, in de deuropening (enkel zaterdagochtend) -->
+  <g id="vrouw" class="uit" transform="translate(1037 356)">
+    <!-- lang haar -->
+    <path d="M44 56 C40 6 110 6 106 56 L114 168 C96 178 54 178 36 168 Z"/>
+    <ellipse cx="75" cy="56" rx="26" ry="32"/>
+    <path d="M66 82 L84 82 L85 108 L65 108 Z"/>
+    <!-- lange jas -->
+    <path d="M32 116 C44 104 106 104 118 116 L132 420 L18 420 Z"/>
+    <!-- armen -->
+    <path d="M32 118 C18 160 14 240 18 316 L36 316 C34 240 38 170 46 132 Z"/>
+    <path d="M118 118 C132 160 136 240 132 316 L114 316 C116 240 112 170 104 132 Z"/>
+    <ellipse cx="27" cy="320" rx="9" ry="12"/><ellipse cx="123" cy="320" rx="9" ry="12"/>
+    <!-- benen -->
+    <path d="M48 416 L54 588 L70 588 L74 416 Z"/>
+    <path d="M102 416 L96 588 L80 588 L76 416 Z"/>
+    <path d="M50 584 L72 584 L74 604 L40 604 Z"/>
+    <path d="M100 584 L78 584 L76 604 L110 604 Z"/>
+    <!-- een pakje in haar handen -->
+    <g class="handen">
+      <rect x="22" y="196" width="106" height="78" fill="#c79a6b" stroke="rgba(60,35,15,.45)" stroke-width="1.5"/>
+      <rect x="69" y="196" width="12" height="78" fill="rgba(240,232,215,.88)"/>
+      <ellipse cx="24" cy="238" rx="10" ry="13"/><ellipse cx="126" cy="238" rx="10" ry="13"/>
+    </g>
+  </g>
+
+  <!-- de deur zelf: dicht van maandag tot zaterdag 9u -->
+  <g id="deurdicht">
+    <image href="deur-dicht.webp" x="1037" y="230" width="151" height="732" preserveAspectRatio="none"/>
+    <rect x="1037" y="230" width="151" height="732" fill="url(#deurschaduw)"/>
+    <rect x="1162" y="560" width="7" height="70" rx="3" fill="#3b3b3b"/>
+  </g>
+
+  <g id="pakken"></g>
+
+  <!-- de bezorger, op de trede -->
+  <g id="koerier" class="uit" transform="translate(680 552) scale(1.22)">
+    <ellipse cx="70" cy="50" rx="22" ry="27"/>
+    <path d="M47 34 C47 8 93 8 93 34 Z" fill="#d37868"/>
+    <path d="M44 31 L106 29 C108 33 106 37 102 37 L44 37 Z" fill="#d37868"/>
+    <path d="M61 72 L79 72 L80 96 L60 96 Z"/>
+    <path d="M28 104 C40 90 100 90 112 104 L118 332 L22 332 Z"/>
+    <path d="M28 106 C14 130 12 190 18 232 L38 234 C36 196 38 150 44 120 Z"/>
+    <path d="M112 106 C126 130 128 190 122 232 L102 234 C104 196 102 150 96 120 Z"/>
+    <rect x="18" y="172" width="104" height="88" fill="#c79a6b" stroke="rgba(60,35,15,.45)" stroke-width="1.5"/>
+    <rect x="18" y="204" width="104" height="15" fill="rgba(240,232,215,.88)"/>
+    <rect x="76" y="230" width="36" height="20" fill="#f4f1ea"/>
+    <ellipse cx="20" cy="224" rx="9" ry="12"/><ellipse cx="120" cy="224" rx="9" ry="12"/>
+    <path d="M24 328 L32 586 L64 586 L70 372 L76 586 L108 586 L116 328 Z"/>
+    <path d="M30 582 L64 582 L66 602 L20 602 Z"/>
+    <path d="M110 582 L76 582 L74 602 L120 602 Z"/>
+  </g>
+
+  <!-- licht: de nacht valt over alles, behalve de lamp -->
+  <rect id="nacht" x="0" y="0" width="2354" height="1500" fill="#1b2340" opacity="0"/>
+  <rect id="lamp" x="0" y="0" width="2354" height="1500" fill="url(#gloed)" opacity="0"/>
+</svg>
+
+<div class="titel"><small>Koopverbod · Editie 7</small><b>Aan de <em>deur</em></b></div>
+
+<section class="teller" aria-live="polite">
+  <div class="samen">
+    <small id="label">Uitgegeven sinds maandag</small>
+    <b id="bedrag">€&nbsp;0,00</b>
+    <span class="aantal" id="aantal"></span>
+  </div>
+  <div class="moment">
+    <span class="wanneer" id="wanneer"></span>
+    <span class="laatst" id="laatst"></span>
+  </div>
+</section>
+
+<p class="hint">Maandag om 13u belt de eerste bezorger. Zaterdag om 9u gaat de deur open.</p>
+
+<div class="kaartje" id="kaartje"><small></small><span></span><em></em></div>
+
+<script>
+/* =========================================================
+   DE REGEL
+   t = minuten sinds maandag 00:00 (0 tot 10080)
+   ========================================================= */
+var DAGEN = ['maandag','dinsdag','woensdag','donderdag','vrijdag','zaterdag','zondag'];
+var DAG = 1440;
+
+/* leveringen: [dag (0 = maandag), uur, aantal pakketjes]  · elke dag meer */
+var LEVERINGEN = [
+  [0,13,2],  [0,17.5,1],
+  [1,10,3],  [1,13,2],   [1,16,3],
+  [2,9,4],   [2,12,3],   [2,14.5,4], [2,18,3],
+  [3,8.5,5], [3,11,5],   [3,13,6],   [3,15.5,5], [3,19,5],
+  [4,8,6],   [4,10,6],   [4,12,7],   [4,14,6],   [4,16,6], [4,18,5], [4,20,4]
+];
+var OPEN = 5 * DAG + 9 * 60;      // zaterdag 9:00 gaat de deur open
+var BINNEN = 38;                  // zo lang (minuten) duurt het binnenhalen
+var DICHT = OPEN + BINNEN + 3;    // dan gaat de deur weer dicht
+
+/* =========================================================
+   WAT ER IN DE DOZEN ZIT
+   ========================================================= */
+var WINKELS = [
+  ['Zara',            [['blazer',69.95],['jeans',39.95],['top',17.95],['laarzen',79.95],['trui',35.95],['jurk',49.95]]],
+  ['Zalando',         [['sneakers',89.95],['winterjas',149.95],['handtas',59.95],['zonnebril',34.95]]],
+  ['COS',             [['wollen trui',89],['rok',69],['hemd',59]]],
+  ['Mango',           [['mantel',129.99],['broek',45.99],['blouse',35.99]]],
+  ['& Other Stories', [['jurk',99],['oorbellen',25],['cardigan',79]]],
+  ['Vinted',          [['vintage tas',24],['leren jas',45],['jeans',12]]],
+  ['ASOS',            [['feestjurk',52.99],['pumps',39.99],['top',14.99]]],
+  ['Bershka',         [['cargobroek',29.99],['croptop',12.99]]],
+  ['Stradivarius',    [['laarsjes',45.99],['rok',25.99]]],
+  ['Monki',           [['jeans',40],['sjaal',15]]],
+  ['Arket',           [['coltrui',69],['muts',25]]],
+  ['Shein',           [['drie tops',21.97],['jurk',16.99],['armbanden',6.99]]]
+];
+
+/* vaste toevalsreeks: elke bezoeker ziet dezelfde dozen op dezelfde plek */
+function reeks(a){ return function(){ a|=0; a=a+0x6D2B79F5|0; var t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
+var rnd = reeks(3530);
+function kies(l){ return l[Math.floor(rnd()*l.length)]; }
+
+/* =========================================================
+   WAAR DE DOZEN KOMEN (coördinaten in de foto, 2354 × 1500)
+   ========================================================= */
+var DEURX = 1112;   // midden van de deuropening
+var STAPELS = [
+  /* tegen de muur */
+  {r:0,x:235,w:165,y:985,s:1,max:560},  {r:0,x:410,w:170,y:985,s:1,max:600},  {r:0,x:590,w:165,y:985,s:1,max:620},
+  {r:0,x:835,w:150,y:985,s:1,max:600},  {r:0,x:1280,w:140,y:985,s:1,max:640}, {r:0,x:1885,w:150,y:985,s:1,max:640},
+  /* midden */
+  {r:1,x:320,w:175,y:1040,s:1.05,max:440}, {r:1,x:515,w:170,y:1040,s:1.05,max:470}, {r:1,x:715,w:165,y:1040,s:1.05,max:440},
+  {r:1,x:1345,w:160,y:1040,s:1.05,max:440},{r:1,x:1545,w:175,y:1040,s:1.05,max:110}, {r:1,x:1750,w:165,y:1040,s:1.05,max:420},
+  /* vooraan op de rand */
+  {r:2,x:185,w:170,y:1095,s:1.1,max:300},  {r:2,x:395,w:180,y:1095,s:1.1,max:280},  {r:2,x:610,w:170,y:1095,s:1.1,max:300},
+  {r:2,x:870,w:165,y:1095,s:1.1,max:260},  {r:2,x:1290,w:165,y:1095,s:1.1,max:260}, {r:2,x:1485,w:180,y:1095,s:1.1,max:280},
+  {r:2,x:1695,w:175,y:1095,s:1.1,max:300}, {r:2,x:1895,w:170,y:1095,s:1.1,max:300}
+];
+/* losse dozen: één op de stoel, de rest valt op de trede, in de planten en op het pad */
+var STOEL = {r:.5,x:1525,y:905,s:1,rot:-14,w:150};
+var LOS = [
+  {r:3,x:640,y:1258,s:1.2,rot:-7,w:175},  {r:3,x:910,y:1265,s:1.2,rot:9,w:160},
+  {r:3,x:1395,y:1250,s:1.2,rot:13,w:170}, {r:3,x:1645,y:1255,s:1.2,rot:-9,w:165},
+  {r:3.5,x:1000,y:1455,s:1.32,rot:16,w:175}, {r:3.5,x:1525,y:1445,s:1.32,rot:-6,w:185}
+];
+
+/* alle dozen, in de volgorde waarin ze geleverd worden */
+var PAKKEN = [];
+LEVERINGEN.forEach(function (l, li) {
+  var t = l[0] * DAG + Math.round(l[1] * 60);
+  var winkel = kies(WINKELS);
+  for (var k = 0; k < l[2]; k++) {
+    if (k > 0 && rnd() < .55) winkel = kies(WINKELS);
+    var stuk = kies(winkel[1]), inhoud = [stuk];
+    if (rnd() < .3) { var ander = kies(winkel[1]); if (ander !== stuk) inhoud.push(ander); }
+    PAKKEN.push({
+      t: t, levering: li, winkel: winkel[0],
+      wat: inhoud.map(function (s) { return s[0]; }).join(' + '),
+      prijs: inhoud.reduce(function (a, s) { return a + s[1]; }, 0)
+    });
+  }
+});
+var N = PAKKEN.length;
+
+/* plaatsen: de bezorger zet alles zo dicht mogelijk bij de deur en stapelt pas als het moet */
+(function plaats() {
+  STAPELS.forEach(function (s) { s.h = 0; s.n = 0; });
+  var STOELNR = 46, LOSVAN = N - LOS.length;
+  PAKKEN.forEach(function (p, i) {
+    var plek, s, w, h;
+    if (i === STOELNR) { plek = STOEL; }
+    else if (i >= LOSVAN) { plek = LOS[i - LOSVAN]; }
+    if (plek) {
+      s = plek.s; w = plek.w * (.78 + rnd() * .22); h = (62 + rnd() * 60) * s;
+      p.x = plek.x - w / 2 + (rnd() - .5) * 10; p.y = plek.y; p.w = w; p.h = h; p.rot = plek.rot; p.r = plek.r; p.vloer = true; p.lvl = 0;
+      return;
+    }
+    h = (58 + rnd() * 78);
+    var best = null, bc = 1e9;
+    STAPELS.forEach(function (st, si) {
+      var hh = h * st.s;
+      if (st.h + hh > st.max && st.n > 0) return;
+      var c = st.h / st.s + Math.abs(st.x - DEURX) * .32 + st.r * 85 + rnd() * 25;
+      if (c < bc) { bc = c; best = st; }
+    });
+    if (!best) best = STAPELS.reduce(function (a, b) { return a.h / a.max < b.h / b.max ? a : b; });
+    s = best.s; h *= s;
+    w = best.w * (.74 + rnd() * .26);
+    p.x = best.x - w / 2 + (rnd() - .5) * 14; p.y = best.y - best.h; p.w = w; p.h = h;
+    p.rot = best.n ? (rnd() - .5) * 3 : 0; p.r = best.r; p.vloer = best.n === 0; p.lvl = best.n;
+    p.stapel = STAPELS.indexOf(best);
+    best.h += h - 2 * s; best.n++;
+  });
+})();
+
+/* =========================================================
+   TEKENEN
+   ========================================================= */
+var NS = 'http://www.w3.org/2000/svg';
+var HORIZON = 600, MIDDEN = 1177;
+
+function doos(p, i) {
+  var x0 = p.x, w = p.w, h = p.h, yB = p.y, yT = yB - h;
+  var td = Math.max(0, Math.min(22, (yT - HORIZON) * .085));          // hoeveel je van het deksel ziet
+  var sx = Math.max(-16, Math.min(16, (MIDDEN - (x0 + w / 2)) * .022));   // wijkt weg naar het midden
+  var hue = 29 + rnd() * 6, sat = 36 + rnd() * 12, l = 57 + rnd() * 9;
+  var voor = 'hsl(' + hue + ' ' + sat + '% ' + l + '%)';
+  var top = 'hsl(' + hue + ' ' + sat + '% ' + (l + 8) + '%)';
+  var zij = 'hsl(' + hue + ' ' + sat + '% ' + (l - 11) + '%)';
+  var rand = 'rgba(60,35,15,.38)';
+  var o = '';
+  if (p.vloer) o += '<ellipse cx="' + (x0 + w / 2) + '" cy="' + (yB - 2) + '" rx="' + w * .6 + '" ry="11" fill="rgba(0,0,0,.55)" filter="url(#vaag)"/>';
+  /* zijkant en deksel */
+  if (sx > 0) o += '<path d="M' + (x0 + w) + ' ' + yT + 'L' + (x0 + w + sx) + ' ' + (yT - td) + 'L' + (x0 + w + sx) + ' ' + (yB - td) + 'L' + (x0 + w) + ' ' + yB + 'Z" fill="' + zij + '" stroke="' + rand + '" stroke-width="1.2"/>';
+  if (sx < 0) o += '<path d="M' + x0 + ' ' + yT + 'L' + (x0 + sx) + ' ' + (yT - td) + 'L' + (x0 + sx) + ' ' + (yB - td) + 'L' + x0 + ' ' + yB + 'Z" fill="' + zij + '" stroke="' + rand + '" stroke-width="1.2"/>';
+  if (td > 0) {
+    o += '<path d="M' + x0 + ' ' + yT + 'L' + (x0 + w) + ' ' + yT + 'L' + (x0 + w + sx) + ' ' + (yT - td) + 'L' + (x0 + sx) + ' ' + (yT - td) + 'Z" fill="' + top + '" stroke="' + rand + '" stroke-width="1.2"/>';
+  }
+  /* voorkant */
+  o += '<rect class="voor" x="' + x0 + '" y="' + yT + '" width="' + w + '" height="' + h + '" fill="' + voor + '" stroke="' + rand + '" stroke-width="1.2"/>';
+  /* tape */
+  var tape = 'rgba(242,236,222,.88)';
+  if (rnd() < .45) {
+    var by = yT + h * (.3 + rnd() * .15), bh = Math.max(12, h * .17);
+    o += '<rect x="' + x0 + '" y="' + by + '" width="' + w + '" height="' + bh + '" fill="' + tape + '"/>';
+    var fs = bh * .62;
+    o += '<text x="' + (x0 + 6) + '" y="' + (by + bh * .74) + '" font-family="Helvetica Neue,Helvetica,Arial,sans-serif" font-size="' + fs + '" letter-spacing="' + fs * .18 + '" fill="rgba(0,0,0,.6)" textLength="' + (w - 12) + '" lengthAdjust="spacingAndGlyphs">' +
+         (p.winkel + '  ' + p.winkel).toUpperCase().replace('&', '&amp;') + '</text>';
+  } else {
+    var tw = Math.max(10, w * .12), tx = x0 + w / 2 - tw / 2;
+    o += '<rect x="' + tx + '" y="' + yT + '" width="' + tw + '" height="' + h + '" fill="' + tape + '"/>';
+    if (td > 0) o += '<path d="M' + tx + ' ' + yT + 'L' + (tx + tw) + ' ' + yT + 'L' + (tx + tw + sx) + ' ' + (yT - td) + 'L' + (tx + sx) + ' ' + (yT - td) + 'Z" fill="' + tape + '"/>';
+  }
+  /* verzendetiket met streepjescode */
+  var lw = w * .34, lh = Math.min(h * .3, lw * .7), lx = rnd() < .5 ? x0 + w * .07 : x0 + w * .59, ly = yT + h * .58;
+  if (ly + lh > yB - 4) ly = yB - lh - 4;
+  o += '<rect x="' + lx + '" y="' + ly + '" width="' + lw + '" height="' + lh + '" fill="#f6f4ef"/>';
+  var bx = lx + lw * .1;
+  for (var b = 0; b < 11; b++) {
+    var bw = 1 + Math.floor(rnd() * 3);
+    o += '<rect x="' + bx + '" y="' + (ly + lh * .45) + '" width="' + bw + '" height="' + lh * .42 + '" fill="#222"/>';
+    bx += bw + 1.6; if (bx > lx + lw * .9) break;
+  }
+  o += '<rect x="' + (lx + lw * .1) + '" y="' + (ly + lh * .14) + '" width="' + lw * .55 + '" height="' + Math.max(2, lh * .08) + '" fill="#555"/>';
+  o += '<rect x="' + (lx + lw * .1) + '" y="' + (ly + lh * .28) + '" width="' + lw * .38 + '" height="' + Math.max(2, lh * .07) + '" fill="#777"/>';
+  /* schaduw onderaan, waar de doos op de vorige rust */
+  o += '<rect x="' + x0 + '" y="' + (yB - 4) + '" width="' + w + '" height="4" fill="rgba(0,0,0,.22)"/>';
+  return o;
+}
+
+var laag = document.getElementById('pakken');
+/* tekenvolgorde: achteraan eerst, en per stapel van onder naar boven */
+var volgorde = PAKKEN.map(function (p, i) { return i; }).sort(function (a, b) {
+  var A = PAKKEN[a], B = PAKKEN[b];
+  return (A.r - B.r) || (A.r >= 3 ? A.y - B.y : 0) || ((A.stapel || 0) - (B.stapel || 0)) || (A.lvl - B.lvl);
+});
+volgorde.forEach(function (i) {
+  var p = PAKKEN[i];
+  var g = document.createElementNS(NS, 'g');
+  g.setAttribute('class', 'pak weg');
+  var cx = p.x + p.w / 2, cy = p.y - p.h / 2;
+  g.innerHTML = '<g transform="rotate(' + p.rot.toFixed(2) + ' ' + cx.toFixed(1) + ' ' + cy.toFixed(1) + ')">' + doos(p, i) + '</g>';
+  g.dataset.i = i;
+  laag.appendChild(g);
+  p.el = g; p.zicht = false;
+});
+
+/* =========================================================
+   DE TIJD
+   ========================================================= */
+var q = new URLSearchParams(location.search);
+var AFSPELEN = q.has('afspelen');
+function echteT(d) { return ((d.getDay() + 6) % 7) * DAG + d.getHours() * 60 + d.getMinutes() + d.getSeconds() / 60; }
+function leesUur(s) {
+  if (s == null || s === '') return null;
+  var m = String(s).replace(',', '.').match(/^(\d{1,2})(?:[:hu.](\d{1,2}))?$/i);
+  if (!m) return null;
+  var u = +m[1], mi = m[2] ? (String(s).indexOf('.') > -1 && m[2].length === 1 ? +m[2] * 6 : +m[2]) : 0;
+  return Math.min(23, u) * 60 + Math.min(59, mi);
+}
+function leesDag(s) {
+  if (s == null || s === '') return null;
+  s = String(s).toLowerCase();
+  if (/^[1-7]$/.test(s)) return +s - 1;
+  var k = ['ma','di','wo','do','vr','za','zo'].indexOf(s.slice(0, 2));
+  return k < 0 ? null : k;
+}
+var verschil = 0;   /* testparameter: zet de klok vast op dat moment, daarna loopt ze gewoon verder */
+(function () {
+  var d = leesDag(q.get('dag')), u = leesUur(q.get('uur'));
+  if (d === null && u === null) return;
+  var nu = echteT(new Date());
+  if (d === null) d = Math.floor(nu / DAG);
+  if (u === null) u = 12 * 60;
+  verschil = d * DAG + u - nu;
+})();
+
+var speelT = DAG / 2, vorigeTik = performance.now();
+function nuT() {
+  if (AFSPELEN) return speelT;
+  var t = echteT(new Date()) + verschil;
+  return ((t % (7 * DAG)) + 7 * DAG) % (7 * DAG);
+}
+
+/* =========================================================
+   WAT JE ZIET OP MOMENT t
+   ========================================================= */
+function weggehaald(t) {                      /* hoeveel dozen ze al binnen heeft */
+  if (t < OPEN + 1) return 0;
+  if (t >= OPEN + BINNEN) return N;
+  return Math.floor(N * (t - OPEN - 1) / (BINNEN - 1));
+}
+function staat(i, t) {
+  var p = PAKKEN[i];
+  if (t < p.t || t >= DICHT) return false;
+  return i < N - weggehaald(t);                /* laatst geleverd = eerst binnen: altijd de bovenste */
+}
+function uitgegeven(t) {
+  var s = 0; PAKKEN.forEach(function (p) { if (p.t <= t) s += p.prijs; }); return s;
+}
+function donker(t) {                          /* 0 = dag, 1 = nacht */
+  var u = (t % DAG) / 60;
+  if (u < 6 || u >= 21.5) return 1;
+  if (u < 9) return 1 - (u - 6) / 3;
+  if (u < 16.5) return 0;
+  return (u - 16.5) / 5;
+}
+
+/* =========================================================
+   TONEN
+   ========================================================= */
+var euro = new Intl.NumberFormat('nl-BE', { style: 'currency', currency: 'EUR' });
+var $ = function (id) { return document.getElementById(id); };
+var bedragEl = $('bedrag'), getoond = 0, doelBedrag = 0;
+var stil = matchMedia('(prefers-reduced-motion: reduce)').matches;
+var eerste = true, koerierTot = 0, draagTot = 0;
+
+function hhmm(t) { var m = Math.floor(t % DAG), u = Math.floor(m / 60); return (u < 10 ? '0' : '') + u + ':' + ((m % 60) < 10 ? '0' : '') + (m % 60); }
+
+function toon(p, wacht) {
+  p.zicht = true;
+  p.el.getAnimations().forEach(function (a) { a.cancel(); });
+  p.el.classList.remove('weg');
+  if (stil) return;
+  p.el.animate([{ transform: 'translateY(-160px)', opacity: 0 }, { transform: 'translateY(0)', opacity: 1, offset: .7 }, { transform: 'translateY(0) scaleY(.96)' }, { transform: 'none' }],
+               { duration: 520, delay: wacht || 0, easing: 'cubic-bezier(.4,0,.6,1)', fill: 'backwards' });
+}
+function verberg(p, naarBinnen) {
+  p.zicht = false;
+  if (!naarBinnen || stil) { p.el.getAnimations().forEach(function (a) { a.cancel(); }); p.el.classList.add('weg'); return; }
+  var dx = DEURX - (p.x + p.w / 2), dy = 820 - (p.y - p.h / 2);
+  var a = p.el.animate([{ transform: 'none', opacity: 1 }, { transform: 'translate(' + dx * .5 + 'px,' + (dy * .5 - 60) + 'px) scale(.75)', opacity: 1, offset: .5 },
+                        { transform: 'translate(' + dx + 'px,' + dy + 'px) scale(.3)', opacity: 0 }],
+                       { duration: 1100, easing: 'ease-in', fill: 'forwards' });
+  a.onfinish = function () { if (!p.zicht) { p.el.classList.add('weg'); a.cancel(); } };
+  draagTot = performance.now() + 1300;
+}
+
+function tik() {
+  var t = nuT(), nu = performance.now();
+
+  /* de dozen */
+  var nieuw = 0, laatsteNieuw = -1, nNu = 0;
+  PAKKEN.forEach(function (p, i) {
+    var moet = staat(i, t);
+    if (moet) nNu++;
+    if (moet && !p.zicht) { toon(p, eerste ? i / N * 1100 : nieuw * 120); nieuw++; laatsteNieuw = i; }
+    else if (!moet && p.zicht) verberg(p, t >= OPEN && t < DICHT);
+  });
+  if (nieuw && !eerste && t < OPEN) koerierTot = nu + (AFSPELEN ? 1400 : 0);
+
+  /* de deur en wie erin staat */
+  var open = t >= OPEN && t < DICHT;
+  $('deurdicht').classList.toggle('open', open);
+  $('vrouw').classList.toggle('uit', !open);
+  $('vrouw').classList.toggle('draagt', nu < draagTot);
+
+  /* de bezorger staat er van 2 minuten voor tot 3 minuten na elke levering */
+  var bezorger = nu < koerierTot;
+  if (!AFSPELEN) LEVERINGEN.forEach(function (l) { var lt = l[0] * DAG + l[1] * 60; if (t >= lt - 2 && t < lt + 3) bezorger = true; });
+  $('koerier').classList.toggle('uit', !bezorger);
+
+  /* licht */
+  var d = donker(t);
+  $('nacht').setAttribute('opacity', (d * .68).toFixed(3));
+  $('lamp').setAttribute('opacity', (.25 + d * .75).toFixed(3));
+
+  /* de teller */
+  var vorigDoel = doelBedrag;
+  doelBedrag = uitgegeven(t);
+  if (doelBedrag > vorigDoel + .5 && !eerste) { bedragEl.classList.add('stijgt'); clearTimeout(tik.k); tik.k = setTimeout(function () { bedragEl.classList.remove('stijgt'); }, 1800); }
+  var dag = Math.floor(t / DAG);
+  $('wanneer').textContent = DAGEN[dag] + ' · ' + hhmm(t);
+  var label, zin;
+  if (t >= DICHT) {
+    label = 'Uitgegeven deze week';
+    zin = dag === 6 ? 'De deur is leeg. Maandag om 13u begint het opnieuw.' : 'Alles is binnen. ' + N + ' pakketjes, en niemand heeft ze zien staan.';
+  } else if (t >= OPEN) {
+    label = 'Uitgegeven deze week';
+    zin = nNu ? 'Ze haalt alles binnen. Nog ' + nNu + ' aan de deur.' : 'Alles is binnen.';
+  } else {
+    label = 'Uitgegeven sinds maandag';
+    zin = nNu === 0 ? 'Nog niets aan de deur.' : nNu === 1 ? '1 pakketje aan de deur.' : nNu + ' pakketjes aan de deur.';
+  }
+  $('label').textContent = label;
+  $('aantal').textContent = zin;
+  var laatste = null;
+  for (var k = LEVERINGEN.length - 1; k >= 0; k--) { var l = LEVERINGEN[k]; if (l[0] * DAG + l[1] * 60 <= t) { laatste = k; break; } }
+  if (laatste !== null && t < DICHT) {
+    var L = LEVERINGEN[laatste], wie = {};
+    PAKKEN.forEach(function (p) { if (p.levering === laatste) wie[p.winkel] = 1; });
+    $('laatst').textContent = 'Laatste bezorging ' + DAGEN[L[0]] + ' ' + hhmm(L[1] * 60) + ': ' + L[2] + ' × ' + Object.keys(wie).join(', ');
+  } else $('laatst').textContent = '';
+
+  eerste = false;
+}
+
+/* het bedrag telt rustig op naar het echte bedrag */
+function teller() {
+  var v = doelBedrag - getoond;
+  getoond = Math.abs(v) < .5 ? doelBedrag : getoond + v * (stil ? 1 : .09);
+  bedragEl.textContent = euro.format(getoond);
+  requestAnimationFrame(teller);
+}
+
+/* ?afspelen: de week in anderhalve minuut, trager op zaterdagochtend */
+function speel(nu) {
+  var dt = Math.min(100, nu - vorigeTik) / 1000; vorigeTik = nu;
+  var traag = speelT > OPEN - 3 && speelT < DICHT + 2;
+  speelT += dt * (traag ? 7 : 120);
+  if (speelT > 6 * DAG + DAG / 2) { speelT = DAG / 2; }
+  tik();
+  requestAnimationFrame(speel);
+}
+
+tik();
+requestAnimationFrame(teller);
+if (AFSPELEN) requestAnimationFrame(speel);
+else setInterval(tik, 1000);
+
+/* =========================================================
+   EEN DOOS AANRAKEN: wat zit erin
+   ========================================================= */
+var kaartje = $('kaartje');
+function wijs(e) {
+  var g = e.target.closest && e.target.closest('.pak');
+  if (!g) { kaartje.classList.remove('aan'); return; }
+  var p = PAKKEN[+g.dataset.i];
+  kaartje.querySelector('small').textContent = p.winkel;
+  kaartje.querySelector('span').textContent = p.wat;
+  kaartje.querySelector('em').textContent = euro.format(p.prijs) + ' · ' + DAGEN[Math.floor(p.t / DAG)] + ' ' + hhmm(p.t);
+  var x = Math.min(innerWidth - 190, e.clientX + 14), y = Math.max(10, e.clientY - 80);
+  kaartje.style.left = x + 'px'; kaartje.style.top = y + 'px';
+  kaartje.classList.add('aan');
+}
+addEventListener('pointermove', wijs);
+addEventListener('pointerdown', wijs);
+document.addEventListener('pointerleave', function () { kaartje.classList.remove('aan'); });
+</script>
+<script src="../menu/menu.js" defer></script>
+</body>
+</html>
