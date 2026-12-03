@@ -133,6 +133,7 @@ function show(name){
   current=name;
   if(name==='mirror') enterMirror();
   if(name==='rack') requestAnimationFrame(rackFx);
+  if(window.camScene) camScene(name);
 }
 
 /* ---------- 1. kast opendoen ---------- */
@@ -309,7 +310,7 @@ function fitRect(r,pad){
 function apply(v){view=v;world.style.transform=`translate(${v.x}px,${v.y}px) scale(${v.s})`;}
 function fit(animate){
   world.classList.toggle('anim',!!animate);
-  apply(fitRect(MIRROR,Math.min(28,stage.clientWidth*.04)));
+  apply(fitRect(window.camActive&&camActive()?CAMVIEW:MIRROR,Math.min(28,stage.clientWidth*.04)));
 }
 let firstVisit=true;
 function enterMirror(){
@@ -382,6 +383,229 @@ function bindGestures(el,i){
 <style>/* het kruisje naar home staat rechtsboven, de wis-knop ernaast */
 #undress{right:calc(max(27px,env(safe-area-inset-right)) + 37px + 12px)!important;top:max(20px,calc(env(safe-area-inset-top) - 6px))!important;
   width:auto;padding:0 20px;border-radius:24px;font-family:"Bodoni 72","Bodoni 72 Book","Bodoni Moda","Didot",serif;font-size:19px;line-height:1;letter-spacing:.02em}</style>
+<style>/* 4. de spiegel met camera: enkel het glas wordt live, de rest van de foto blijft staan */
+#cam{position:absolute;overflow:hidden;opacity:0;transition:opacity .9s ease;z-index:1;touch-action:none;cursor:grab;pointer-events:none}
+#cam.on{opacity:1;pointer-events:auto}
+#cam canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#cam .hint{position:absolute;left:0;right:0;bottom:9%;text-align:center;color:#fff;font-family:"Bodoni 72","Bodoni 72 Book","Bodoni Moda","Didot",serif;
+  font-size:9px;letter-spacing:.03em;text-shadow:0 1px 3px rgba(0,0,0,.45);opacity:0;transition:opacity .6s;pointer-events:none}
+#cam .hint.on{opacity:.92}
+#world.cam .wear{display:none}
+</style>
+<script>
+/* ---------- 4. live spiegel: camera + MediaPipe Pose Landmarker ----------
+   Enkel het glas van de spiegel toont de camera. De kleren worden op je lichaam getekend
+   en schalen mee met je schouderbreedte. Lukt de camera niet, dan blijft de foto gewoon staan. */
+(()=>{
+// het glas van de spiegel op de foto (in foto-eenheden, 700 breed); de spiegel staat licht schuin
+const BOX={x:424,y:31,w:199,h:595};
+const GLASS=[[424.5,45],[622,31.5],[621.7,150],[620.2,300],[619.6,450],[619.2,625],[449,613],[440,450],[433,300],[425.5,150]];
+window.CAMVIEW={x:405,y:18,w:238,h:622};     // waar we op inzoomen als de camera aan staat
+
+// ijking op de foto: zo staan de kleren nu op jou in me.jpg
+const SW=96;          // afstand tussen je twee schoudergewrichten op de foto (foto-eenheden)
+const TORSO=128;      // afstand schouderlijn -> heuplijn op de foto
+const TOP_UP=0.27;    // bovenrand van een top: zoveel schouderbreedtes boven de schouderlijn
+const BOT_UP=0.44;    // tailleband van een broek/rok: zoveel schouderbreedtes boven de heuplijn
+const SMOOTH=0.5;     // 0 = super rustig maar traag, 1 = direct maar beverig
+const BODY_W=2.2;     // je lichaam (met armen) is ongeveer zoveel schouderbreedtes breed
+const FILL=0.6;       // welk deel van de breedte van het glas je lichaam (met armen) inneemt
+const MAX_ZOOM=1;     // hoeveel hij maximaal inzoomt als je ver weg staat
+const SHOULDER_AT=0.31; // op welke hoogte van het glas je schouders komen (zoals op de foto)
+
+const MP='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
+const MODEL='https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task';
+
+const box=document.createElement('div');box.id='cam';
+Object.assign(box.style,{left:BOX.x+'px',top:BOX.y+'px',width:BOX.w+'px',height:BOX.h+'px',
+  clipPath:'polygon('+GLASS.map(([x,y])=>((x-BOX.x)/BOX.w*100).toFixed(2)+'% '+((y-BOX.y)/BOX.h*100).toFixed(2)+'%').join(',')+')'});
+const cv=document.createElement('canvas'),ctx=cv.getContext('2d');
+const hint=document.createElement('div');hint.className='hint';
+box.append(cv,hint);world.appendChild(box);
+const video=document.createElement('video');video.playsInline=true;video.muted=true;video.setAttribute('playsinline','');
+
+let on=false,stream=null,starting=false,landmarker=null,loadingLM=null,raf=0,lastT=-1;
+let P=null,presence=0,lastSeen=0,panX=null,panY=null,zoom=null;
+const alpha={},adj={},imgs={};
+window.camActive=()=>on;
+window.camScene=name=>{ if(name==='mirror') start(); else stop(); };
+
+function say(t){hint.textContent=t||'';hint.classList.toggle('on',!!t);}
+
+function loadLandmarker(){
+  if(loadingLM) return loadingLM;
+  loadingLM=(async()=>{
+    const {PoseLandmarker,FilesetResolver}=await import(MP+'/vision_bundle.mjs');
+    const files=await FilesetResolver.forVisionTasks(MP+'/wasm');
+    const make=delegate=>PoseLandmarker.createFromOptions(files,{baseOptions:{modelAssetPath:MODEL,delegate},runningMode:'VIDEO',numPoses:1});
+    try{landmarker=await make('GPU');}catch(e){landmarker=await make('CPU');}
+  })().catch(e=>{console.warn('pose landmarker',e);loadingLM=null;});
+  return loadingLM;
+}
+
+async function start(){
+  if(on||starting||!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia) return;
+  starting=true;
+  try{
+    const s=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:'user',width:{ideal:1280},height:{ideal:720}}});
+    if(current!=='mirror'){s.getTracks().forEach(t=>t.stop());return;}   // intussen al weggeklikt
+    stream=s;video.srcObject=s;await video.play();
+    on=true;world.classList.add('cam');box.classList.add('on');
+    say('even geduld…');
+    if(current==='mirror')fit(true);
+    loadLandmarker();
+    cancelAnimationFrame(raf);raf=requestAnimationFrame(frame);
+  }catch(e){console.warn('camera',e);}   // geen camera of geweigerd: de foto blijft
+  finally{starting=false;}
+}
+function stop(){
+  cancelAnimationFrame(raf);
+  if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;}
+  video.srcObject=null;
+  if(on){on=false;world.classList.remove('cam');box.classList.remove('on');}
+  P=null;presence=0;panX=panY=zoom=null;say('');
+}
+
+const lerp=(a,b,t)=>a+(b-a)*t;
+function frame(now){
+  raf=requestAnimationFrame(frame);
+  if(!on||video.readyState<2||!video.videoWidth) return;
+  const vw=video.videoWidth,vh=video.videoHeight;
+  const dpr=Math.min(2,devicePixelRatio||1);
+  const cw=Math.max(2,Math.round(BOX.w*view.s*dpr)),ch=Math.max(2,Math.round(BOX.h*view.s*dpr));
+  if(cv.width!==cw||cv.height!==ch){cv.width=cw;cv.height=ch;}
+
+  // 1. pose zoeken (één keer per nieuw camerabeeld)
+  if(landmarker&&video.currentTime!==lastT){
+    lastT=video.currentTime;
+    let lm=null;
+    try{const r=landmarker.detectForVideo(video,performance.now());lm=r.landmarks&&r.landmarks[0];}catch(e){}
+    if(lm&&lm[11].visibility>.5&&lm[12].visibility>.5){
+      // gespiegeld, in camerapixels
+      const q=[11,12,23,24].map(k=>({x:(1-lm[k].x)*vw,y:lm[k].y*vh,v:lm[k].visibility??1}));
+      if(!P) P=q.map(p=>({...p}));
+      else q.forEach((p,k)=>{P[k].x=lerp(P[k].x,p.x,SMOOTH);P[k].y=lerp(P[k].y,p.y,SMOOTH);P[k].v=lerp(P[k].v,p.v,.3);});
+      lastSeen=now;
+    }
+  }
+  const tracking=P&&now-lastSeen<600;
+  presence=lerp(presence,tracking?1:0,.12);
+  if(!landmarker) say('even geduld…');
+  else if(!tracking) say('ga voor je camera staan');
+  else say('');
+
+  // 2. lichaam berekenen
+  let body=null;
+  if(P){
+    let [ls,rs,lh,rh]=P;
+    if(rs.x<ls.x)[ls,rs]=[rs,ls];
+    const sm={x:(ls.x+rs.x)/2,y:(ls.y+rs.y)/2};
+    let S=Math.hypot(rs.x-ls.x,rs.y-ls.y);
+    const hipsOk=lh.v>.5&&rh.v>.5;
+    let hm=null,hipAng=null;
+    if(hipsOk){
+      hm={x:(lh.x+rh.x)/2,y:(lh.y+rh.y)/2};
+      S=Math.max(S,Math.hypot(hm.x-sm.x,hm.y-sm.y)*SW/TORSO);   // als je wat opzij draait, krimpt je schouderbreedte niet mee
+      let [a,b]=lh.x<rh.x?[lh,rh]:[rh,lh];hipAng=Math.atan2(b.y-a.y,b.x-a.x);
+    }
+    const ang=Math.max(-.6,Math.min(.6,Math.atan2(rs.y-ls.y,rs.x-ls.x)));
+    if(!hm) hm={x:sm.x-Math.sin(ang)*S*TORSO/SW,y:sm.y+Math.cos(ang)*S*TORSO/SW};
+    body={sm,hm,S,ang,hipAng:hipAng==null?ang:Math.max(-.6,Math.min(.6,hipAng))};
+  }
+
+  // 3. camerabeeld tekenen (gespiegeld). Het beeld vult altijd het hele glas en zoomt in op je lichaam:
+  //    sta je verder weg, dan zoomt het mee in zodat je lichaam het glas vult.
+  const kCover=Math.max(ch/vh,cw/vw);
+  const kBody=body?FILL*cw/(BODY_W*body.S):kCover;
+  const kT=Math.max(kCover,Math.min(kBody,kCover*MAX_ZOOM));
+  zoom=zoom==null?kT:lerp(zoom,kT,.06);
+  const k=zoom,dw=vw*k,dh=vh*k;
+  const cx=body?(body.sm.x+body.hm.x)/2:vw/2;
+  const tx=Math.min(0,Math.max(cw-dw,cw/2-cx*k));
+  const ty=Math.min(0,Math.max(ch-dh,body?SHOULDER_AT*ch-body.sm.y*k:(ch-dh)/2));
+  panX=panX==null?tx:lerp(panX,tx,.08);
+  panY=panY==null?ty:lerp(panY,ty,.08);
+  const offY=panY;
+  ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=1;
+  ctx.save();ctx.translate(panX+dw,offY);ctx.scale(-k,k);ctx.drawImage(video,0,0,vw,vh);ctx.restore();
+  // heel licht warm waas, zoals het glas op de foto
+  ctx.fillStyle='rgba(244,238,228,.07)';ctx.fillRect(0,0,cw,ch);
+
+  // 4. kleren tekenen
+  const toC=p=>({x:panX+p.x*k,y:offY+p.y*k});
+  const order=[];
+  ITEMS.forEach((it,i)=>{
+    const want=worn[it.type]===i?1:0;
+    if(alpha[i]==null){if(!want)return;alpha[i]=0;}
+    alpha[i]=lerp(alpha[i],want,.14);
+    if(alpha[i]<.01&&!want){delete alpha[i];return;}
+    order.push(i);
+  });
+  if(!body) return;
+  const S=body.S*k,u=S/SW;       // canvaspixels per foto-eenheid
+  order.sort((a,b)=>(ITEMS[a].type==='bottom')-(ITEMS[b].type==='bottom'));   // broek over de top, zoals op de foto
+  for(const i of order){
+    const it=ITEMS[i];
+    const im=imgs[i]||(imgs[i]=Object.assign(new Image(),{src:`c/${it.n}.webp?v=5`}));
+    if(!im.complete||!im.naturalWidth) continue;
+    const a=adj[i]||(adj[i]={dx:0,dy:0,s:1});
+    const top=it.type==='top';
+    const ang=top?body.ang:body.hipAng;
+    const base=toC(top?body.sm:body.hm);
+    const up=(top?TOP_UP:BOT_UP)*S;
+    const w=it.w*a.s*u,h=w*im.naturalHeight/im.naturalWidth;
+    const drop=(1-alpha[i])*-0.12*S;
+    ctx.save();
+    ctx.globalAlpha=alpha[i]*presence;
+    ctx.translate(base.x+Math.sin(ang)*up,base.y-Math.cos(ang)*up);
+    ctx.rotate(ang);
+    ctx.shadowColor='rgba(0,0,0,.22)';ctx.shadowBlur=5*u;ctx.shadowOffsetY=3*u;
+    ctx.drawImage(im,-w/2+(it.dx+a.dx)*u,(it.dy+a.dy)*u+drop,w,h);
+    ctx.restore();
+  }
+  last={u,dpr,sm:body.sm,hm:body.hm,toC};
+}
+let last=null;
+
+/* bijstellen: sleep een kledingstuk om het te verschuiven, knijp of scroll om het groter/kleiner te maken.
+   Dat onthoudt hij ten opzichte van je lichaam, dus het blijft goed zitten als je beweegt. */
+function pick(clientY){
+  const t=worn.top,b=worn.bottom;
+  if(t==null||b==null) return t??b;
+  if(!last) return t;
+  const r=cv.getBoundingClientRect();
+  const y=(clientY-r.top)*last.dpr;
+  const hipY=last.toC(last.hm).y;
+  return y<hipY-0.25*SW*last.u?t:b;
+}
+const pts=new Map();let g=null;
+function snap(){
+  const a=[...pts.values()];
+  const c=a.reduce((s,p)=>({x:s.x+p.x/a.length,y:s.y+p.y/a.length}),{x:0,y:0});
+  const d=a.length>1?Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y):0;
+  const i=g?g.i:pick(c.y);
+  g=i==null?null:{i,c,d,a:{...(adj[i]||(adj[i]={dx:0,dy:0,s:1}))}};
+}
+box.addEventListener('pointerdown',e=>{e.preventDefault();box.setPointerCapture(e.pointerId);pts.set(e.pointerId,{x:e.clientX,y:e.clientY});snap();box.style.cursor='grabbing';});
+box.addEventListener('pointermove',e=>{
+  if(!pts.has(e.pointerId)||!g||!last)return;pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  const a=[...pts.values()];
+  const c=a.reduce((s,p)=>({x:s.x+p.x/a.length,y:s.y+p.y/a.length}),{x:0,y:0});
+  const A=adj[g.i];
+  A.dx=g.a.dx+(c.x-g.c.x)*last.dpr/last.u;
+  A.dy=g.a.dy+(c.y-g.c.y)*last.dpr/last.u;
+  if(a.length>1&&g.d>0){const d=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y);A.s=Math.max(.4,Math.min(2.5,g.a.s*d/g.d));}
+});
+const up=e=>{pts.delete(e.pointerId);if(pts.size)snap();else{g=null;box.style.cursor='grab';}};
+box.addEventListener('pointerup',up);box.addEventListener('pointercancel',up);
+box.addEventListener('wheel',e=>{
+  e.preventDefault();const i=pick(e.clientY);if(i==null)return;
+  const A=adj[i]||(adj[i]={dx:0,dy:0,s:1});A.s=Math.max(.4,Math.min(2.5,A.s*(e.deltaY<0?1.04:1/1.04)));
+},{passive:false});
+// tabblad weg = camera uit, terug = weer aan
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();else if(current==='mirror')start();});
+})();
+</script>
 <script src="../menu/menu.js" defer></script>
 </body>
 </html>
