@@ -39,65 +39,65 @@ h2{font-weight:400;font-size:19px;margin:22px 4px 10px;opacity:.85}
   <button id="offBottom">broek uit</button>
   <button id="clear">wis</button>
 </div>
-<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script>
 const $=s=>document.querySelector(s);
-const target=new URLSearchParams(location.search).get('k');
+// dezelfde lijst als in index.html (de laptop geeft de juiste door zodra hij verbonden is)
+const BROKERS=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://test.mosquitto.org:8081/mqtt'];
+const ITEMS=[{i:0,n:0,type:'top'},{i:1,n:1,type:'top'},{i:2,n:2,type:'top'},{i:3,n:3,type:'top'},{i:4,n:4,type:'top'},{i:5,n:5,type:'bottom'},{i:6,n:6,type:'top'},{i:7,n:7,type:'top'},{i:8,n:8,type:'top'},{i:9,n:9,type:'top'},{i:10,n:10,type:'bottom'},{i:11,n:11,type:'bottom'},{i:12,n:12,type:'bottom'},{i:13,n:13,type:'top'},{i:14,n:14,type:'bottom'},{i:15,n:15,type:'bottom'},{i:16,n:16,type:'top'},{i:17,n:17,type:'top'},{i:18,n:18,type:'top'},{i:19,n:19,type:'top'},{i:20,n:20,type:'top'},{i:21,n:21,type:'top'},{i:22,n:22,type:'top'},{i:23,n:23,type:'bottom'},{i:24,n:24,type:'top'},{i:25,n:25,type:'bottom'},{i:26,n:26,type:'bottom'},{i:27,n:27,type:'bottom'},{i:28,n:28,type:'top'},{i:29,n:29,type:'top'},{i:30,n:30,type:'top'},{i:31,n:31,type:'top'},{i:32,n:32,type:'bottom'}];
+const q=new URLSearchParams(location.search),id=q.get('k'),bi=Math.min(BROKERS.length-1,Math.max(0,+q.get('b')||0));
+const base='koopverbod-kast/'+id;
 const statusEl=$('#status'),statusTxt=$('#status span'),msg=$('#msg'),lists=$('#lists');
-let peer=null,conn=null,buttons=[],items=[],retry=null;
+let client=null,buttons=[],lastPing=0,worn={top:null,bottom:null},built='';
 
 function setStatus(t,ok){statusTxt.textContent=t;statusEl.classList.toggle('ok',!!ok);}
-
 function build(list){
-  items=list;lists.innerHTML='';buttons=[];
+  const key=JSON.stringify(list);if(key===built)return;built=key;
+  lists.innerHTML='';buttons=[];
   [['top','boven'],['bottom','onder']].forEach(([type,label])=>{
     const its=list.filter(it=>it.type===type);if(!its.length)return;
     const h=document.createElement('h2');h.textContent=label;lists.appendChild(h);
     const g=document.createElement('div');g.className='grid';lists.appendChild(g);
     its.forEach(it=>{
       const b=document.createElement('button');b.setAttribute('aria-label','kledingstuk');
-      const im=new Image();im.src=`g/${it.n}.webp?v=5`;im.alt='';im.loading='lazy';b.appendChild(im);
-      b.addEventListener('click',()=>{send({t:'wear',i:it.i});if(navigator.vibrate)navigator.vibrate(8);});
+      const im=new Image();im.src=`g/${it.n}.webp?v=5`;im.alt='';b.appendChild(im);
+      b.addEventListener('click',()=>{
+        send({t:'wear',i:it.i});if(navigator.vibrate)navigator.vibrate(8);
+        // meteen tonen op de gsm, de laptop bevestigt daarna
+        worn[it.type]=worn[it.type]===it.i?null:it.i;applyState(worn);
+      });
       g.appendChild(b);buttons[it.i]=b;
     });
   });
+  applyState(worn);
 }
-function applyState(s){buttons.forEach((b,i)=>b&&b.classList.toggle('on',s.top===i||s.bottom===i));}
-function send(m){if(conn&&conn.open){try{conn.send(m);}catch(e){}}}
+function applyState(s){worn={top:s.top??null,bottom:s.bottom??null};buttons.forEach((b,i)=>b&&b.classList.toggle('on',worn.top===i||worn.bottom===i));}
+function send(m){if(client&&client.connected)client.publish(base+'/cmd',JSON.stringify(m));}
+function tick(){
+  if(!client||!client.connected){setStatus('verbinden…');return;}
+  if(Date.now()-lastPing<7000){setStatus('verbonden',true);msg.textContent='';}
+  else setStatus('open de spiegel op je laptop');
+}
 
-function connect(){
-  clearTimeout(retry);
-  if(!peer||peer.destroyed){
-    peer=new Peer();
-    peer.on('open',connect);
-    peer.on('disconnected',()=>{try{peer.reconnect();}catch(e){}});
-    peer.on('error',e=>{
-      if(e.type==='peer-unavailable'){setStatus('laptop niet gevonden');retry=setTimeout(connect,2500);}
-      else if(e.type==='network'||e.type==='server-error'){setStatus('geen verbinding');retry=setTimeout(()=>{try{peer.destroy();}catch(_){}connect();},3000);}
-    });
-    return;
-  }
-  if(!peer.open)return;
-  setStatus('verbinden…');
-  conn=peer.connect(target,{reliable:true});
-  conn.on('open',()=>{setStatus('verbonden',true);msg.textContent='';});
-  conn.on('data',m=>{
-    if(!m||typeof m!=='object')return;
-    if(m.t==='items')build(m.items);
+build(ITEMS);
+if(!id){msg.innerHTML='Open de spiegel op je laptop,<br>tik op het gsm-icoon<br>en scan de QR-code.';setStatus('niet gekoppeld');}
+else if(!window.mqtt){setStatus('geen internet');}
+else{
+  client=mqtt.connect(BROKERS[bi],{clientId:'gsm-'+id+'-'+Math.random().toString(36).slice(2,6),connectTimeout:8000,reconnectPeriod:2000,clean:true});
+  client.on('connect',()=>{client.subscribe([base+'/items',base+'/state',base+'/ping']);send({t:'hello'});tick();});
+  client.on('close',tick);client.on('offline',tick);
+  client.on('message',(topic,buf)=>{
+    let m;try{m=JSON.parse(buf.toString());}catch(e){return;}
+    if(m.t==='ping')lastPing=Date.now();
+    if(m.t==='items'&&Array.isArray(m.items))build(m.items);
     if(m.t==='state')applyState(m);
+    tick();
   });
-  conn.on('close',()=>{setStatus('opnieuw verbinden…');retry=setTimeout(connect,1500);});
+  setInterval(()=>{send({t:'hi'});tick();},2500);
 }
-
-if(!target){msg.innerHTML='Open de spiegel op je laptop,<br>tik op het gsm-icoon<br>en scan de QR-code.';setStatus('niet gekoppeld');}
-else if(!window.Peer){setStatus('geen internet');}
-else connect();
-
-$('#clear').addEventListener('click',()=>send({t:'clear'}));
-$('#offTop').addEventListener('click',()=>send({t:'off',type:'top'}));
-$('#offBottom').addEventListener('click',()=>send({t:'off',type:'bottom'}));
-// gsm even weggelegd? bij terugkomen meteen opnieuw verbinden
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&target&&!(conn&&conn.open))connect();});
+$('#clear').addEventListener('click',()=>{send({t:'clear'});applyState({});});
+$('#offTop').addEventListener('click',()=>{send({t:'off',type:'top'});applyState({...worn,top:null});});
+$('#offBottom').addEventListener('click',()=>{send({t:'off',type:'bottom'});applyState({...worn,bottom:null});});
 </script>
 </body>
 </html>

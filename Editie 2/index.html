@@ -621,10 +621,13 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();else
 </style>
 <script>
 /* ---------- 5. afstandsbediening: scan de QR-code met je gsm en kies daar je kleren ----------
-   Laptop en gsm praten rechtstreeks met elkaar (WebRTC via PeerJS), er is geen eigen server nodig. */
+   Laptop en gsm sturen elkaar korte berichtjes via een gratis openbare MQTT-server (over https/websocket),
+   dus het werkt ook op school-wifi en mobiele data, zonder eigen server. */
 (()=>{
-const PEERJS='https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';
+const MQTTLIB='https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js';
 const QRLIB='https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js';
+// dezelfde lijst staat in afstand.html: de laptop kiest de eerste die werkt en geeft die door in de QR-code
+const BROKERS=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://test.mosquitto.org:8081/mqtt'];
 const load=src=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s);});
 const store={get:k=>{try{return sessionStorage.getItem(k);}catch(e){return null;}},set:(k,v)=>{try{sessionStorage.setItem(k,v);}catch(e){}}};
 
@@ -641,42 +644,52 @@ const close=()=>box.classList.remove('on');
 box.querySelector('.x').addEventListener('click',close);
 box.addEventListener('click',e=>{if(e.target===box)close();});
 
-let peer=null,id=store.get('kast-peer'),starting=null;
-const conns=new Set();
-function newId(){return 'koopverbod-kast-'+Math.random().toString(36).slice(2,9);}
-function remoteUrl(){return new URL('afstand.html?k='+encodeURIComponent(id),location.href).href;}
+let id=store.get('kast-id'),bi=+store.get('kast-broker')||0,client=null,starting=null,phoneSeen=0,beat=null;
+if(!id){id=Math.random().toString(36).slice(2,10);store.set('kast-id',id);}
+const base='koopverbod-kast/'+id;
+function remoteUrl(){return new URL('afstand.html?k='+id+'&b='+bi,location.href).href;}
 
-function startPeer(){
+function tryBroker(i){
+  return new Promise((ok,no)=>{
+    const c=mqtt.connect(BROKERS[i],{clientId:'kast-'+id+'-'+Math.random().toString(36).slice(2,6),connectTimeout:6000,reconnectPeriod:2000,clean:true});
+    const t=setTimeout(()=>{c.end(true);no(new Error('timeout'));},7000);
+    c.once('connect',()=>{clearTimeout(t);ok(c);});
+  });
+}
+function start(){
   if(starting) return starting;
   starting=(async()=>{
-    if(!window.Peer) await load(PEERJS);
-    if(!id){id=newId();store.set('kast-peer',id);}
-    await new Promise((ok,no)=>{
-      peer=new Peer(id);
-      peer.on('open',ok);
-      peer.on('error',e=>{
-        if(e.type==='unavailable-id'){peer.destroy();id=newId();store.set('kast-peer',id);starting=null;startPeer().then(()=>{drawQR();ok();},no);}
-        else{console.warn('peer',e);no(e);}
-      });
-      peer.on('disconnected',()=>{try{peer.reconnect();}catch(e){}});
-      peer.on('connection',c=>{
-        c.on('open',()=>{conns.add(c);mark();send(c,{t:'items',items:ITEMS.map((it,i)=>({i,n:it.n,type:it.type}))});send(c,state());
-          if(box.classList.contains('on')){small.textContent='verbonden ✓';setTimeout(close,900);}});
-        c.on('data',onData);
-        c.on('close',()=>{conns.delete(c);mark();});
-        c.on('error',()=>{conns.delete(c);mark();});
-      });
-    });
+    if(!window.mqtt) await load(MQTTLIB);
+    let err;
+    for(const i of [bi,...BROKERS.keys()].filter((v,k,a)=>a.indexOf(v)===k)){
+      try{client=await tryBroker(i);bi=i;store.set('kast-broker',i);break;}catch(e){err=e;}
+    }
+    if(!client) throw err||new Error('geen server');
+    client.subscribe(base+'/cmd');
+    client.on('message',(topic,buf)=>{let m;try{m=JSON.parse(buf.toString());}catch(e){return;}onData(m);});
+    client.on('connect',publishAll);    // na een herverbinding alles opnieuw doorgeven
+    publishAll();
+    clearInterval(beat);beat=setInterval(()=>{pub('/ping',{t:'ping'});mark();},2500);
   })().catch(e=>{starting=null;throw e;});
   return starting;
 }
-function mark(){btn.classList.toggle('live',conns.size>0);}
-function send(c,m){try{c.open&&c.send(m);}catch(e){}}
+function pub(sub,m,retain){if(client&&client.connected)client.publish(base+sub,JSON.stringify(m),{retain:!!retain});}
+function publishAll(){
+  pub('/items',{t:'items',items:ITEMS.map((it,i)=>({i,n:it.n,type:it.type}))},true);
+  pub('/state',state(),true);
+  pub('/ping',{t:'ping'});
+}
 function state(){return {t:'state',top:worn.top,bottom:worn.bottom};}
-function broadcast(){const m=state();conns.forEach(c=>send(c,m));}
+function mark(){
+  const live=Date.now()-phoneSeen<8000;
+  btn.classList.toggle('live',live);
+  if(live&&box.classList.contains('on')&&small.textContent!=='verbonden ✓'){small.textContent='verbonden ✓';setTimeout(close,900);}
+}
 
 function onData(m){
   if(!m||typeof m!=='object')return;
+  phoneSeen=Date.now();mark();
+  if(m.t==='hello'){publishAll();return;}
   if(m.t==='wear'&&Number.isInteger(m.i)&&ITEMS[m.i]){
     if(current!=='mirror')show('mirror');
     if(worn[ITEMS[m.i].type]===m.i) takeOff(ITEMS[m.i].type); else wear(m.i,true);
@@ -685,7 +698,7 @@ function onData(m){
   if(m.t==='clear'){takeOff('top');takeOff('bottom');}
 }
 // elke keer de kleren veranderen (op de laptop of op de gsm) krijgt de gsm het te zien
-const _sync=syncTray;syncTray=function(){_sync();broadcast();};
+const _sync=syncTray;syncTray=function(){_sync();pub('/state',state(),true);};
 
 async function drawQR(){
   if(!window.qrcode) await load(QRLIB);
@@ -695,12 +708,14 @@ async function drawQR(){
 }
 btn.addEventListener('click',async()=>{
   box.classList.add('on');qrEl.innerHTML='';
-  small.textContent=location.protocol==='file:'?'let op: dit werkt enkel als de site online staat (bv. GitHub Pages)':'even geduld…';
-  try{await startPeer();await drawQR();if(location.protocol!=='file:')small.textContent=conns.size?'verbonden ✓':'wacht op je gsm…';}
-  catch(e){small.textContent='verbinden lukt niet, controleer je internet';}
+  if(location.protocol==='file:'){small.textContent='let op: dit werkt enkel als de site online staat (bv. GitHub Pages)';}
+  else small.textContent='even geduld…';
+  try{await start();await drawQR();
+    if(location.protocol!=='file:')small.textContent=Date.now()-phoneSeen<8000?'verbonden ✓':'wacht op je gsm…';}
+  catch(e){console.warn(e);small.textContent='verbinden lukt niet, controleer je internet';}
 });
-// was er in dit tabblad al een gsm gekoppeld? dan meteen weer klaarzetten, zodat je gsm vanzelf opnieuw verbindt
-if(id) startPeer().catch(()=>{});
+// was er in dit tabblad al een gsm gekoppeld? dan meteen weer klaarzetten
+if(store.get('kast-broker')!=null) start().catch(()=>{});
 })();
 </script>
 <script src="../menu/menu.js" defer></script>
