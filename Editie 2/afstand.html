@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f4eee4">
+<title>Mijn Kast · afstandsbediening</title>
+<style>
+:root{--bg:#f4eee4;--bg2:#ebe2d3;--ink:#5b4d3d;--ring:#cdbda5;--serif:"Bodoni 72","Bodoni 72 Book","Bodoni Moda","Didot",serif}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{background:var(--bg);color:var(--ink);min-height:100%}
+body{font-family:var(--serif);padding:max(18px,env(safe-area-inset-top)) 16px calc(96px + env(safe-area-inset-bottom))}
+header{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:4px 4px 18px}
+h1{font-weight:400;font-size:30px;letter-spacing:.01em}
+#status{font-size:14px;opacity:.7;display:flex;align-items:center;gap:7px;white-space:nowrap}
+#status i{width:8px;height:8px;border-radius:50%;background:#c9a27a;display:inline-block}
+#status.ok i{background:#7a9a6a}
+h2{font-weight:400;font-size:19px;margin:22px 4px 10px;opacity:.85}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+@media (min-width:560px){.grid{grid-template-columns:repeat(4,1fr)}}
+.grid button{aspect-ratio:3/4;border:0;border-radius:18px;background:#fff8ee;display:grid;place-items:center;cursor:pointer;
+  box-shadow:0 2px 8px rgba(90,70,40,.1);transition:transform .2s,box-shadow .2s}
+.grid button img{max-width:84%;max-height:84%;object-fit:contain;filter:drop-shadow(0 4px 6px rgba(90,70,40,.15));pointer-events:none}
+.grid button:active{transform:scale(.96)}
+.grid button.on{box-shadow:0 0 0 3px var(--ring),0 6px 14px rgba(90,70,40,.18);transform:translateY(-2px)}
+#bar{position:fixed;left:0;right:0;bottom:0;padding:14px 16px max(14px,env(safe-area-inset-bottom));display:flex;gap:10px;justify-content:center;
+  background:linear-gradient(transparent,rgba(235,226,211,.95) 35%)}
+#bar button{border:0;border-radius:24px;padding:12px 22px;background:rgba(255,255,255,.85);color:var(--ink);font-family:var(--serif);font-size:18px;
+  box-shadow:0 4px 14px rgba(90,70,40,.15);cursor:pointer}
+#msg{text-align:center;margin-top:40px;font-size:18px;line-height:1.4;opacity:.75}
+</style>
+</head>
+<body>
+<header><h1>Mijn Kast</h1><div id="status"><i></i><span>verbinden…</span></div></header>
+<div id="msg"></div>
+<main id="lists"></main>
+<div id="bar">
+  <button id="offTop">top uit</button>
+  <button id="offBottom">broek uit</button>
+  <button id="clear">wis</button>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+const $=s=>document.querySelector(s);
+const target=new URLSearchParams(location.search).get('k');
+const statusEl=$('#status'),statusTxt=$('#status span'),msg=$('#msg'),lists=$('#lists');
+let peer=null,conn=null,buttons=[],items=[],retry=null;
+
+function setStatus(t,ok){statusTxt.textContent=t;statusEl.classList.toggle('ok',!!ok);}
+
+function build(list){
+  items=list;lists.innerHTML='';buttons=[];
+  [['top','boven'],['bottom','onder']].forEach(([type,label])=>{
+    const its=list.filter(it=>it.type===type);if(!its.length)return;
+    const h=document.createElement('h2');h.textContent=label;lists.appendChild(h);
+    const g=document.createElement('div');g.className='grid';lists.appendChild(g);
+    its.forEach(it=>{
+      const b=document.createElement('button');b.setAttribute('aria-label','kledingstuk');
+      const im=new Image();im.src=`g/${it.n}.webp?v=5`;im.alt='';im.loading='lazy';b.appendChild(im);
+      b.addEventListener('click',()=>{send({t:'wear',i:it.i});if(navigator.vibrate)navigator.vibrate(8);});
+      g.appendChild(b);buttons[it.i]=b;
+    });
+  });
+}
+function applyState(s){buttons.forEach((b,i)=>b&&b.classList.toggle('on',s.top===i||s.bottom===i));}
+function send(m){if(conn&&conn.open){try{conn.send(m);}catch(e){}}}
+
+function connect(){
+  clearTimeout(retry);
+  if(!peer||peer.destroyed){
+    peer=new Peer();
+    peer.on('open',connect);
+    peer.on('disconnected',()=>{try{peer.reconnect();}catch(e){}});
+    peer.on('error',e=>{
+      if(e.type==='peer-unavailable'){setStatus('laptop niet gevonden');retry=setTimeout(connect,2500);}
+      else if(e.type==='network'||e.type==='server-error'){setStatus('geen verbinding');retry=setTimeout(()=>{try{peer.destroy();}catch(_){}connect();},3000);}
+    });
+    return;
+  }
+  if(!peer.open)return;
+  setStatus('verbinden…');
+  conn=peer.connect(target,{reliable:true});
+  conn.on('open',()=>{setStatus('verbonden',true);msg.textContent='';});
+  conn.on('data',m=>{
+    if(!m||typeof m!=='object')return;
+    if(m.t==='items')build(m.items);
+    if(m.t==='state')applyState(m);
+  });
+  conn.on('close',()=>{setStatus('opnieuw verbinden…');retry=setTimeout(connect,1500);});
+}
+
+if(!target){msg.innerHTML='Open de spiegel op je laptop,<br>tik op het gsm-icoon<br>en scan de QR-code.';setStatus('niet gekoppeld');}
+else if(!window.Peer){setStatus('geen internet');}
+else connect();
+
+$('#clear').addEventListener('click',()=>send({t:'clear'}));
+$('#offTop').addEventListener('click',()=>send({t:'off',type:'top'}));
+$('#offBottom').addEventListener('click',()=>send({t:'off',type:'bottom'}));
+// gsm even weggelegd? bij terugkomen meteen opnieuw verbinden
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&target&&!(conn&&conn.open))connect();});
+</script>
+</body>
+</html>
