@@ -667,7 +667,8 @@ var ROUTE = [
   .wereld > *{position:absolute;transform-style:preserve-3d;backface-visibility:hidden}
 
   /* de straat */
-  .vloer{width:1000px;height:9000px;left:-500px;top:-4500px;background:var(--grijs)}
+  /* geen aparte vloer: de achtergrond is al grijs. Een liggend vlak dat tot achter de kijker loopt,
+     tekent de browser over de gevels heen (daardoor vielen stukken winkel weg tijdens het wandelen) */
   .lucht{left:-6000px;top:-3000px;width:12000px;height:2200px;background:var(--grijs)}
 
   /* een gevel: zijkant van de straat */
@@ -737,6 +738,9 @@ var ROUTE = [
   /* bovenop: wat je hoort en ziet */
   .hud{position:absolute;z-index:5;pointer-events:none;font-family:var(--sans)}
   .hud.waar{left:18px;top:16px;background:var(--grijs);border:1px solid var(--zwart);padding:10px 14px;font-size:11px;letter-spacing:.1em;text-transform:uppercase}
+  .hud.geld{background:var(--groen);padding:10px 16px}
+  .hud.geld b{margin-top:0;font-size:clamp(34px,3.4vw,52px);line-height:1;font-variant-numeric:lining-nums tabular-nums;transition:color .4s}
+  .hud.geld.erbij b{color:var(--roze)}
   .hud.waar b{display:block;font-family:var(--serif);font-weight:400;font-size:28px;letter-spacing:0;text-transform:none;margin-top:.15em}
   .hud.fluister{left:50%;bottom:34px;transform:translateX(-50%);background:var(--zwart);color:var(--grijs);padding:10px 18px;
                 font-family:var(--serif);font-size:clamp(18px,2vw,28px);font-style:italic;white-space:nowrap;opacity:0;transition:opacity .4s}
@@ -762,6 +766,7 @@ var ROUTE = [
 
 <section class="wandel" id="wandel" aria-label="Wandelen door Gent">
   <div class="podium"><div class="wereld" id="wereld"></div></div>
+  <div class="hud waar geld" id="wGeld" aria-live="polite"><b>€0</b></div>
   <svg class="hud mini" id="wMini" aria-hidden="true"></svg>
   <button class="terug" id="wTerug">kaart</button>
   <div class="gekocht" id="wGekocht"></div>
@@ -826,8 +831,7 @@ var ROUTE = [
   function plaats(el, z){ wereld.appendChild(el); dingen.push({ el: el, z: z }); return el; }
   var zaad = 3; function toeval(){ zaad = (zaad * 16807) % 2147483647; return (zaad - 1) / 2147483646; }
 
-  /* vloer en lucht reizen mee, zodat de straat nooit ophoudt */
-  var vloer = document.createElement('div'); vloer.className = 'vloer'; wereld.appendChild(vloer);
+  /* de lucht reist mee, zodat de straat nooit ophoudt */
   var lucht = document.createElement('div'); lucht.className = 'lucht'; wereld.appendChild(lucht);
 
   /* gevel aan een kant: kant 1 = rechts, -1 = links; z0 = begin (m), lengte (m) */
@@ -980,7 +984,6 @@ var ROUTE = [
   function teken(){
     pos += (doel - pos) * .14;
     wereld.style.transform = 'translateZ(' + (pos * M) + 'px)';
-    vloer.style.transform = 'translate3d(0,' + OOG + 'px,' + (-(pos * M)) + 'px) rotateX(90deg)';
     lucht.style.transform = 'translate3d(0,0,' + (-(pos * M) - 5200) + 'px)';
     /* alleen wat in beeld kan zijn, tonen: een gevel blijft staan tot hij helemaal achter de kijker is
        (de kijker staat OOGAFSTAND meter achter pos, dus niet bij pos al weghalen) */
@@ -988,7 +991,7 @@ var ROUTE = [
       var t = dingen[i], a0 = (t.z0 != null ? t.z0 : t.z) - pos, a1 = (t.z1 != null ? t.z1 : t.z) - pos;
       t.el.style.display = (a1 > -OOGAFSTAND - 2 && a0 < 170) ? '' : 'none';
     }
-    mini();
+    mini(); geld();
     if(Math.abs(doel - pos) > .02) requestAnimationFrame(teken); else bezig = false;
   }
   var bezig = false;
@@ -1031,6 +1034,26 @@ var ROUTE = [
     doel = Math.max(0, Math.min(LENGTE + 2, sleep.d + dy * .12)); if(!bezig){ bezig = true; requestAnimationFrame(teken); }
   });
   addEventListener('pointerup', function(){ sleep = null; setTimeout(function(){ gesleept = false; }, 0); });
+
+  /* ---------- geld: hoe verder je wandelt, hoe meer je al gekocht hebt ---------- */
+  var geldEl = document.getElementById('wGeld'), geldB = geldEl.querySelector('b'), geldDoel = 0, geldNu = 0, geldLoopt = false;
+  function somVan(w){ return w.kleren.reduce(function(s, k){ return s + k.prijs; }, 0); }
+  function euroW(n){ return '€' + (Math.round(n * 100) / 100).toFixed(n % 1 ? 2 : 0).replace('.', ','); }
+  function geld(){
+    var ik = pos - IK, som = 0;
+    stad.forEach(function(w){ if(w.afstand <= ik) som += somVan(w); });           // voorbij de etalage = gekocht
+    if(pos >= LENGTE) online.forEach(function(w){ som += somVan(w); });         // thuis: de pakjes
+    if(som > geldDoel + .001){ geldEl.classList.add('erbij'); clearTimeout(geld.k); geld.k = setTimeout(function(){ geldEl.classList.remove('erbij'); }, 1200); }
+    geldDoel = som;
+    if(!geldLoopt){ geldLoopt = true; requestAnimationFrame(tel); }
+  }
+  /* het bedrag telt rustig op (of af, als je terugloopt) */
+  function tel(){
+    var v = geldDoel - geldNu;
+    geldNu = Math.abs(v) < .01 ? geldDoel : geldNu + v * .12;
+    geldB.textContent = euroW(geldNu);
+    if(geldNu !== geldDoel) requestAnimationFrame(tel); else geldLoopt = false;
+  }
 
   /* ---------- minikaart: waar ben je ---------- */
   var miniSvg = document.getElementById('wMini'), NS = 'http://www.w3.org/2000/svg';
