@@ -338,12 +338,19 @@ var ROUTE = [
       if(toeval() < .1) continue;                                    // een binnenkoer
       if(!vrij(c)) continue;
       var bw = CEL - 5 - toeval() * 6, bd = CEL - 5 - toeval() * 6;
-      gebouwen.push({ c: c, w: bw, d: bd, h: 9 + toeval() * 16 + (toeval() < .06 ? 18 : 0) });
+      gebouwen.push({ c: c, cel: [gx, gy], w: bw, d: bd, h: 9 + toeval() * 16 + (toeval() < .06 ? 18 : 0) });
     }
+  }
+  /* elk gebouw staat in zijn eigen vakje van het raster. Wie in een vakje bijkomt, zet zich in het midden
+     en het huis dat er stond verdwijnt. Zo overlappen gebouwen nooit en klopt de tekenvolgorde altijd. */
+  function inVakje(g, p){
+    var gx = -E + Math.round((p[0] + E) / CEL) * CEL, gy = -E + Math.round((p[1] + E) / CEL) * CEL;
+    gebouwen = gebouwen.filter(function(o){ return o.winkel || o.toren || Math.abs(o.cel[0] - gx) > 1 || Math.abs(o.cel[1] - gy) > 1; });
+    g.c = [gx, gy]; g.cel = [gx, gy]; gebouwen.push(g); return g;
   }
   /* toren van Sint-Baafs, het Belfort en Sint-Niklaas: hoog en herkenbaar */
   [[51.0530,3.7268,62],[51.0537,3.7247,72],[51.0541,3.7225,48]].forEach(function(t){
-    gebouwen.push({ c: plan([t[0], t[1]]), w: 16, d: 16, h: t[2], toren: true });
+    inVakje({ w: 16, d: 16, h: t[2], toren: true }, plan([t[0], t[1]]));
   });
 
   /* elke winkel krijgt het dichtstbijzijnde pand naast zijn straat */
@@ -354,7 +361,7 @@ var ROUTE = [
     var p = plan(w.pt), best = null, bd = 1e9;
     gebouwen.forEach(function(g){ if(g.winkel || g.toren) return; var d = Math.hypot(g.c[0] - p[0], g.c[1] - p[1]); if(d < bd){ bd = d; best = g; } });
     if(best && bd < 45){ best.winkel = w; w.pand = best; }
-    else { best = { c: [p[0] + 14, p[1]], w: 18, d: 18, h: 14, winkel: w }; gebouwen.push(best); w.pand = best; }
+    else { best = inVakje({ w: 18, d: 18, h: 14, winkel: w }, [p[0] + 14, p[1]]); w.pand = best; }
     w.pand.h = Math.max(w.pand.h, 16);
   });
 
@@ -439,7 +446,10 @@ var ROUTE = [
 
     /* gebouwen: van achter naar voor */
     var cs = Math.cos(hoek), sn = Math.sin(hoek);
-    var lijstG = gebouwen.map(function(g){ return { g: g, diep: g.c[0] * sn + g.c[1] * cs }; }).sort(function(a, b){ return a.diep - b.diep; });
+    /* volgorde op het midden van het vakje, niet van het gebouw zelf: anders wisselen buren van voor naar achter
+       terwijl je draait, en springen huizen door elkaar */
+    var lijstG = gebouwen.map(function(g){ return { g: g, diep: g.cel[0] * sn + g.cel[1] * cs }; })
+      .sort(function(a, b){ return (a.diep - b.diep) || (a.g.cel[0] - b.g.cel[0]) || (a.g.cel[1] - b.g.cel[1]); });
     var stad = el('g', {});
     lijstG.forEach(function(o){
       var g = o.g, hx = g.w / 2, hy = g.d / 2;
