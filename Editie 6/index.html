@@ -331,7 +331,7 @@ var ROUTE = [
      De straten, de Leie en de winkels staan op hun echte plek; de huizen ertussen zijn een schets. */
   var zaad = 7;
   function toeval(){ zaad = (zaad * 16807) % 2147483647; return (zaad - 1) / 2147483646; }
-  var CEL = 30, gebouwen = [], E = Math.max(HW, HH) * 1.15;
+  var CEL = 30, gebouwen = [], E = Math.max(HW, HH) * 1.35;
   for(var gx = -E; gx < E; gx += CEL){
     for(var gy = -E; gy < E; gy += CEL){
       var c = [gx + (toeval() - .5) * 4, gy + (toeval() - .5) * 4];
@@ -398,7 +398,21 @@ var ROUTE = [
 
   var lijst = document.getElementById('lijst'), items = {};
 
+  /* niet zo ver uitzoomen of wegschuiven dat je de rand van de stad ziet:
+     alles wat in beeld is (hoe je ook draait) moet binnen een cirkel met straal RAND rond het midden blijven */
+  var RAND = E - CEL * 1.5;
+  function straal(z){
+    var BW = kaart.clientWidth || 800, BH = kaart.clientHeight || 600, vh = z * BH / BW;
+    return Math.hypot(z / 2, (vh / 2 + 30) / KANTEL) + 20;
+  }
+  function begrens(){
+    while(zoom > 150 && straal(zoom) > RAND) zoom *= .98;
+    var r = Math.max(0, RAND - straal(zoom)), d = Math.hypot(KIJK[0], KIJK[1]);
+    if(d > r){ KIJK = [KIJK[0] * r / d, KIJK[1] * r / d]; }
+  }
+
   function teken(){
+    begrens();
     svg.innerHTML = '';
     var defs = el('defs', {});
     /* beeldvullend: we kijken naar een stuk stad rond de winkels, de stad loopt door buiten beeld */
