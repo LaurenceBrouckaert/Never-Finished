@@ -665,11 +665,12 @@ var ROUTE = [
   .podium{position:absolute;inset:0;overflow:hidden;isolation:isolate;z-index:0;perspective:640px;perspective-origin:50% 64%}
   .wereld{position:absolute;left:50%;top:64%;z-index:0;width:0;height:0;transform-style:preserve-3d}
   .wereld > *{position:absolute;transform-style:preserve-3d;backface-visibility:hidden}
+  .vlak{left:0;top:0}
+  .vlak > *{position:absolute;left:0;top:0}
 
   /* de straat */
   /* geen aparte vloer: de achtergrond is al grijs. Een liggend vlak dat tot achter de kijker loopt,
      tekent de browser over de gevels heen (daardoor vielen stukken winkel weg tijdens het wandelen) */
-  .lucht{left:-6000px;top:-3000px;width:12000px;height:2200px;background:var(--grijs)}
 
   /* een gevel: zijkant van de straat */
   /* huizen: echte ramen, rijen boven elkaar */
@@ -677,7 +678,6 @@ var ROUTE = [
   .gevel .ramen{display:none}
   .gevel.groen{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='240'%3E%3Crect x='45' y='44' width='90' height='150' fill='%23cfcfcf' stroke='%23000' stroke-width='4'/%3E%3Cline x1='90' y1='44' x2='90' y2='194' stroke='%23000' stroke-width='3'/%3E%3Cline x1='38' y1='202' x2='142' y2='202' stroke='%23000' stroke-width='6'/%3E%3C/svg%3E") 0 0/180px 240px repeat,var(--groen)}
   /* de rechterkant van de straat iets donkerder, zo voel je de diepte */
-  .rechts{filter:brightness(.93)}
   .gevel .ramen{position:absolute;inset:24px 22px 34%;background:
       repeating-linear-gradient(90deg,transparent 0 22px,var(--zwart) 22px 24px,transparent 24px 70px),
       repeating-linear-gradient(0deg,transparent 0 60px,rgba(0,0,0,.0) 60px 62px);
@@ -831,8 +831,7 @@ var ROUTE = [
   function plaats(el, z){ wereld.appendChild(el); dingen.push({ el: el, z: z }); return el; }
   var zaad = 3; function toeval(){ zaad = (zaad * 16807) % 2147483647; return (zaad - 1) / 2147483646; }
 
-  /* de lucht reist mee, zodat de straat nooit ophoudt */
-  var lucht = document.createElement('div'); lucht.className = 'lucht'; wereld.appendChild(lucht);
+  /* geen aparte lucht of vloer: de achtergrond is al grijs, en elk groot vlak kost grafisch geheugen */
 
   /* gevel aan een kant: kant 1 = rechts, -1 = links; z0 = begin (m), lengte (m) */
   function zet(el, kant, z0, lengte, hoogte, schaal){
@@ -840,12 +839,17 @@ var ROUTE = [
     /* rechts: de gevel kijkt naar links en loopt van ver naar dichtbij; links: kijkt naar rechts en loopt van dichtbij naar ver.
        Zo lees je de namen gewoon van links naar rechts. */
     /* schaal: de gevel wordt op ware grootte gezet (een etalage is een paar meter hoog, niet tien) */
-    el.style.width = lengte * M / schaal + 'px'; el.style.height = hoogte + 'px'; el.style.transformOrigin = '0 0';
+    /* Vroeger: twee keer zo groot opbouwen en dan scale(.5). Op een Retina-scherm moest de browser zo vier keer
+       te veel beeld bijhouden, en dan liet hij stukken weg. Nu: een vlak op ware grootte, en de gevel erin met zoom. */
+    var vlak = document.createElement('div'); vlak.className = 'vlak';
+    vlak.style.width = lengte * M + 'px'; vlak.style.height = hoogte * schaal + 'px'; vlak.style.transformOrigin = '0 0';
+    el.style.width = lengte * M / schaal + 'px'; el.style.height = hoogte + 'px'; el.style.zoom = schaal;
     el.classList.add(kant > 0 ? 'rechts' : 'links');
-    var y = OOG - hoogte * schaal, sc = schaal === 1 ? '' : ' scale(' + schaal + ')';
-    if(kant > 0) el.style.transform = 'translate3d(' + (BREED / 2) + 'px,' + y + 'px,' + (-(z0 + lengte) * M) + 'px) rotateY(-90deg)' + sc;
-    else el.style.transform = 'translate3d(' + (-BREED / 2) + 'px,' + y + 'px,' + (-z0 * M) + 'px) rotateY(90deg)' + sc;
-    var t = plaats(el, z0 + lengte / 2); dingen[dingen.length - 1].z0 = z0; dingen[dingen.length - 1].z1 = z0 + lengte; return t;
+    vlak.appendChild(el);
+    var y = OOG - hoogte * schaal;
+    if(kant > 0) vlak.style.transform = 'translate3d(' + (BREED / 2) + 'px,' + y + 'px,' + (-(z0 + lengte) * M) + 'px) rotateY(-90deg)';
+    else vlak.style.transform = 'translate3d(' + (-BREED / 2) + 'px,' + y + 'px,' + (-z0 * M) + 'px) rotateY(90deg)';
+    plaats(vlak, z0 + lengte / 2); dingen[dingen.length - 1].z0 = z0; dingen[dingen.length - 1].z1 = z0 + lengte; return el;
   }
 
   function huis(kant, z0, lengte){
@@ -984,12 +988,15 @@ var ROUTE = [
   function teken(){
     pos += (doel - pos) * .14;
     wereld.style.transform = 'translateZ(' + (pos * M) + 'px)';
-    lucht.style.transform = 'translate3d(0,0,' + (-(pos * M) - 5200) + 'px)';
     /* alleen wat in beeld kan zijn, tonen: een gevel blijft staan tot hij helemaal achter de kijker is
        (de kijker staat OOGAFSTAND meter achter pos, dus niet bij pos al weghalen) */
     for(var i = 0; i < dingen.length; i++){
       var t = dingen[i], a0 = (t.z0 != null ? t.z0 : t.z) - pos, a1 = (t.z1 != null ? t.z1 : t.z) - pos;
-      t.el.style.display = (a1 > -OOGAFSTAND - 2 && a0 < 170) ? '' : 'none';
+      /* Elke gevel is een groot beeld. Te veel tegelijk past niet in het grafische geheugen van de browser,
+         en dan laat hij stukken weg (grijze vlakken, verdwijnende knoppen). Dus: alleen tot 65 m ver,
+         en weg zodra iets vlak bij of achter de kijker is (daar zie je het toch niet meer). */
+      var dicht = t.z0 != null ? -OOGAFSTAND + 1 : -OOGAFSTAND + 3;
+      t.el.style.display = (a1 > dicht && a0 < 65) ? '' : 'none';
     }
     mini(); geld();
     if(Math.abs(doel - pos) > .02) requestAnimationFrame(teken); else bezig = false;
