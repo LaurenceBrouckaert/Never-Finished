@@ -26,9 +26,8 @@
   body{font-family:var(--serif);-webkit-font-smoothing:antialiased;user-select:none;-webkit-user-select:none;touch-action:none}
 
   .wacht{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
-  /* wat je verdient met niets doen: 1 cent per minuut, onder de klok in de cirkel */
+  /* wat je verdient met niets doen: 1 cent per seconde, onder de klok in de cirkel */
   .pot{position:absolute;top:calc(50% + min(9.5vw,9vh));left:0;right:0;text-align:center;font-size:clamp(20px,min(3vw,4vh),40px);font-variant-numeric:lining-nums tabular-nums;transition:color .4s}
-  .pot.erbij{color:#d37868}
   .getal{position:relative;font-size:min(15vw,14.5vh);line-height:.9;font-variant-numeric:lining-nums tabular-nums;letter-spacing:-.01em}
   .status{position:absolute;bottom:10vh;left:0;right:0;text-align:center;font-size:clamp(14px,1.2vw,19px);
           font-style:italic;min-height:1.4em;opacity:.65}
@@ -51,7 +50,7 @@
 var DUUR = 4 * 60 * 60;   // 4 uur, in seconden
 var wacht = document.getElementById('wacht'), getal = document.getElementById('getal'), status = document.getElementById('status');
 var start = performance.now(), klaar = false, pogingen = 0;
-var pot = document.getElementById('pot'), CENT_PER_MIN = 1, vorigeCent = 0;
+var pot = document.getElementById('pot'), CENT_PER_SEC = 1, vorigeCent = 0;
 var euro = new Intl.NumberFormat('nl-BE', { style: 'currency', currency: 'EUR' });
 var PLAAG = ['te vroeg.', 'zie je, moeilijk he.', 'net als op "koop nu" klikken.', 'nog eens.', 'geduld is ook sparen.'];
 
@@ -89,13 +88,9 @@ function tijd(sec){
 (function lus(t){
   var rest = Math.max(0, DUUR - (t - start) / 1000);
   getal.textContent = tijd(Math.ceil(rest));
-  /* elke volle minuut niets doen = 1 cent erbij; bewegen zet alles terug op nul */
-  var cent = Math.floor((DUUR - rest) / 60) * CENT_PER_MIN;
-  if(cent !== vorigeCent){
-    pot.textContent = euro.format(cent / 100);
-    if(cent > vorigeCent){ pot.classList.add('erbij'); clearTimeout(lus.k); lus.k = setTimeout(function(){ pot.classList.remove('erbij'); }, 1200); }
-    vorigeCent = cent;
-  }
+  /* elke seconde niets doen = 1 cent erbij; bewegen zet alles terug op nul */
+  var cent = Math.floor(DUUR - rest) * CENT_PER_SEC;
+  if(cent !== vorigeCent){ pot.textContent = euro.format(cent / 100); vorigeCent = cent; }
   if(rest === 0){ klaar = true; status.textContent = 'gelukt.'; return; }
   requestAnimationFrame(lus);
 })(start);
